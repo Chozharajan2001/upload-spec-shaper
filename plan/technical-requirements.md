@@ -1,6 +1,6 @@
 ﻿# Technical Requirements — Upload Spec Shaper
 
-> **Stage 1 · PLAN** · Parent: [intent.md](intent.md) · Status: ✅ Direction approved Stage 1 (Step 1.7) — completion in Stage 2
+> **Stage 1 · PLAN** · Parent: [intent.md](intent.md) · Status: ✅ Direction approved Stage 1 (Step 1.7) · Completed Stage 2 (2027-01-01)
 > Lifecycle: Started Stage 1 (Plan) · Completed Stage 2 (Design — D7 language locked, caps/formats fixed in spec.md)
 > Constraints the design (`spec.md`) must satisfy. Decisions marked ⏳ are
 > gated on **D7 (single language)** — see intent.md §7.
@@ -49,4 +49,5 @@
 
 - Exact decode caps, performance budget, output-naming — all `spec.md`.
 - If Rust: GPUI pinned by git rev or versioned crate? If Blood: compiler pin in `package.blood`.
+
 

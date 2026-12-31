@@ -1,6 +1,6 @@
 ﻿# Project Requirements — Upload Spec Shaper
 
-> **Stage 1 · PLAN** · Parent: [intent.md](intent.md) · Status: ✅ Direction approved Stage 1 (Steps 1.1–1.6) — completion in Stage 2
+> **Stage 1 · PLAN** · Parent: [intent.md](intent.md) · Status: ✅ Direction approved Stage 1 (Steps 1.1–1.6) · Completed Stage 2 (2027-01-01)
 > Lifecycle: Started Stage 1 (Plan) · Completed Stage 2 (Design — FRs frozen & mapped to acceptance criteria in spec.md)
 > Requirement-level only. *How* each requirement is met technically lives in
 > [technical-requirements.md](technical-requirements.md) / `spec.md` (Stage 2).
@@ -60,5 +60,6 @@ auto-submit · general image editor/PDF suite.
 - Exact dimensions: crop-to-fit or pad/letterbox — and may user choose?
 - Output filename/location convention (`*_compliant`, same folder?)
 - Final format list depends on D7 language gate
+
 
 

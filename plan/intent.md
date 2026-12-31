@@ -203,19 +203,19 @@ affected plan/spec/build docs — never code first.
 | D4 | **Single-language codebase** — no polyglot glue, no external binaries called from the app | ✅ Confirmed (rule) |
 | D5 | CLI core first, desktop second | ✅ Confirmed (direction) |
 | D6 | HEIC / PDF support only if the chosen language's own libraries support it; never promised for MVP | ✅ Confirmed (boundary) |
-| D7 | **Which single language?** Criteria approved Stage 1 (Windows stability · format coverage · PDF/HEIC path · UI/visuals · build time · learning goal). Leaning: **Rust + GPUI desktop** vs pure Blood | ✅ Criteria approved — **choice at Stage 2 probe (M0)**, before `agent.md` |
-| D8 | Desktop visuals priority: GPUI > iced > egui *if Rust is chosen* | ✅ Leaning approved Stage 1 — confirmed only if D7 = Rust (Stage 2 probe) |
+| D7 | **Which single language?** Probe complete 2027-01-01 (spec §2.1): Rust image pipeline PASS on this machine; Blood 0.0.28 installs + checks OK but native link blocked (no Windows SDK); GPUI compile also blocked on WinSDK | ✅ **LOCKED: Rust** (rustc/cargo 1.100.1; image 0.25.10 probe-resolved) |
+| D8 | Desktop visuals priority: GPUI > iced > egui *if Rust is chosen* | ✅ GPUI retained Phase-2 target — **conditional on installing Windows SDK before M5** (probe: GPUI build.rs panicked “Failed to find the Windows SDK”) |
 
 > Note: `README.md` currently documents the pure-Blood variant from an earlier
 > stage. It will be rewritten to match the D7 outcome once `spec.md` locks the stack.
 
 ### Open questions parked for Stage 2 (not decided in Stage 1)
 
-- Crop-to-fit vs pad/letterbox for exact dimensions → `spec.md`
-- Output filename/location convention → `spec.md`
-- "100KB" = 1000 or 1024 bytes (per-fixture decision recorded in evals) → Stage 2/4
-- Desktop framework lock (D7/D8), dark-mode policy, GPUI component set → Stage 2 probe/`spec.md`
-- Exact decode caps & performance budgets → `spec.md`
+- ~~Crop-to-fit vs pad/letterbox~~ ✅ resolved spec §2.4: center crop-to-fill, no pad in v1
+- ~~Output filename/location convention~~ ✅ resolved spec §2.6: `<stem>_compliant.<ext>` + suffix, never overwrite
+- ~~"100KB" = 1000 or 1024 bytes~~ ✅ resolved spec §2.2: KB = 1024 (KiB/MiB explicit); per-fixture exceptions in evals
+- ~~Desktop framework/dark-mode/components~~ ✅ resolved spec §2.6: GPUI (conditional WinSDK), follow-system dark mode, gpui-component inputs
+- ~~Exact decode caps~~ ✅ resolved spec §2.4: 64 MiB / 60 MP / 30,000px (detailed perf budgets spec §2.7)
 
 ## 8. Risks at intent level (approved Step 1.9 — detail in `spec.md`)
 
@@ -257,7 +257,7 @@ affected plan/spec/build docs — never code first.
 | Stage | File | Purpose | Key content (to be planned step by step) | Status |
 |---|---|---|---|---|
 | 1 · Plan | **`intent.md`** (this file) | Why, for whom, principles, success, non-goals | Problem, users, outcome, safety/no-AI principles, success criteria, decision log, stage map | ✅ Complete (2026-12-31) |
-| 2 · Design | `spec.md` | What exactly gets built | **D7 language gate** (+ probe result) · functional spec: `Spec` schema, parser grammar, pipeline algorithm (resize/crop/binary-search recompress), verification rules, CLI contract, desktop screens/states (if any) · non-functional: safety limits, error behavior, formats in/out · edge cases · acceptance criteria mapped to evals | ⏳ Next |
+| 2 · Design | `spec.md` | What exactly gets built | **D7 language gate** (+ probe result) · functional spec: `Spec` schema, parser grammar, pipeline algorithm (resize/crop/binary-search recompress), verification rules, CLI contract, desktop screens/states (if any) · non-functional: safety limits, error behavior, formats in/out · edge cases · acceptance criteria mapped to evals | ✅ Complete (2027-01-01) |
 | 3 · Build | `agent.md` | How an agent/developer builds it | Repo layout · language/style rules · build/test/run commands · phase order (core → verify → demo → desktop) · safety do/don't list · definition of done per phase · commit/PR habits | ⏳ Later |
 | 4 · Test | `evals/` + hooks | Proof it works (and stays working) | Requirement-fixture corpus (20+) · parser evals · pipeline/byte-target tests · property tests ("success ⇒ always compliant") · malformed-input safety tests · pre-commit hooks (format/lint/test) wired to the chosen toolchain | ⏳ Later |
 | 5 · Deploy & support | `deploy.md` / `support.md` (later) | Ship & sustain | Packaging/install · release process · README demo GIF · versioning/changelog · issue handling & support policy | ⏳ Deferred |
@@ -311,6 +311,11 @@ Until then: no `spec.md`, no `agent.md`, no evals, no code.
 
 *Status: LOCKED — Stage 1 (Plan) complete 2026-12-31.
 Stage 2 (Design) may now start; design and code follow this intent.*
+
+
+
+
+
 
 
 

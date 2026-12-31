@@ -1,6 +1,6 @@
 ﻿# UI/UX Design — Upload Spec Shaper
 
-> **Stage 1 · PLAN** · Parent: [intent.md](intent.md) · Status: ✅ Direction approved Stage 1 (Step 1.3) — completion in Stage 2
+> **Stage 1 · PLAN** · Parent: [intent.md](intent.md) · Status: ✅ Direction approved Stage 1 (Step 1.3) · Completed Stage 2 (2027-01-01)
 > Lifecycle: Started Stage 1 (Plan) · Completed Stage 2 (Design — screens/states specced) · Validated Stage 3/5 when desktop is built (M5)
 > Design *direction* only. Pixel-level screens/components → `spec.md` (Stage 2).
 > Desktop framework is gated on D7; if Rust is chosen, **GPUI is the visuals-first
@@ -48,4 +48,5 @@
 - Framework lock (D7): GPUI (Rust) vs Blood `ui` — visuals target unchanged either way.
 - Dark-mode following system vs fixed theme for v1 desktop.
 - Exact GPUI component set (incl. community `gpui-component` input) — decided in `spec.md`.
+
 

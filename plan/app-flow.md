@@ -1,6 +1,6 @@
 ﻿# App Flow — Upload Spec Shaper
 
-> **Stage 1 · PLAN** · Parent: [intent.md](intent.md) · Status: ✅ Direction approved Stage 1 (Step 1.3) — completion in Stage 2
+> **Stage 1 · PLAN** · Parent: [intent.md](intent.md) · Status: ✅ Direction approved Stage 1 (Step 1.3) · Completed Stage 2 (2027-01-01)
 > Lifecycle: Started Stage 1 (Plan) · Completed Stage 2 (Design — flows detailed & frozen in spec.md)
 > Intent-level journey for both interfaces. Exact commands/screens/controls → `spec.md`.
 
@@ -43,4 +43,5 @@
 At no step does any file content, filename, or metadata leave the device.
 The only text that ever exists outside the transform is the user's own
 requirement text — and in v1 even that never leaves the machine (no AI, no network).
+
 
