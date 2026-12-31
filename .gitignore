@@ -1,0 +1,16 @@
+﻿# Build outputs live in PROJECT/build/ but are not source — keep folder, ignore contents
+/build/*
+!/build/.gitkeep
+
+# Language build caches (only the chosen stack's will appear; harmless until D7 closes)
+/target/
+.blood-cache/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.tmp
+*~
