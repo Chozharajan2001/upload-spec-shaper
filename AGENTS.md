@@ -86,7 +86,8 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ### 5.3 Scope discipline (simplicity, project flavor)
 - **One language in the codebase** — no polyglot glue, no external binaries called by the app; the *specific* language is the D7 gate decision (Stage 2), the rule itself is locked now (intent.md §4.5).
 - Build only the current approved milestone (implementation-plan M0–M6); core CLI
-  before desktop; HEIC/PDF/batch only as conditional stretch (intent D6).
+  before desktop; deferred formats (PDF output → HEIC eval → SVG → PDF input) are post-MVP roadmap only (intent §6) — never sneak into MVP, never drop from tracking.
+- **Manual settings (FR-18):** desktop manual mode builds the identical `Spec` within supported caps (spec 2.4/2.6); reachable from parser errors, prefilled with parsed fields. Never a second pipeline.
 - Conditional items stay conditional until their gate (D7 language, format support)
   is decided by probe + user approval — present tradeoffs, never pick silently.
 
@@ -101,3 +102,4 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - Every step ends with a check the user can see: file exists/headings, `git status`,
   test/eval output, or a demo — never "should work."
 - Multi-step work: state `step → verify: check` up front (§4) and report each check.
+

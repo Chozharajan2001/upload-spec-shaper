@@ -14,8 +14,8 @@
 | M2 | **Transform pipeline** — decode (with caps) → flatten/crop/resize → bounded binary-search recompress to byte target | 3 build | M1 | Test photos hit ≤ target bytes at exact requested dims |
 | M3 | **Verification + CLI hardening** — re-inspect output, proof table, exit codes, malformed-input safety, no-overwrite rule | 3 build → 4 test | M2 | Property tests: success ⇒ always compliant; safety set green |
 | M4 | **Ship v0.1 (CLI)** — README demo GIF, one-command build/run via chosen toolchain | 5 (deploy, later) | M3 | Stranger can build/run from README alone; GIF shows full loop |
-| M5 | **Desktop app (Phase 2)** — GPUI (if Rust) main window per ui-ux-design.md over same core | 3 build | M4 | Drop→paste→shape→✓ table on screen; keyboard path works |
-| M6 | **Stretch (only if core is solid):** minimal PDF writer · HEIC (if stack supports) · batch mode · presets | later | M5 | Each lands separately, never blocking earlier milestones |
+| M5 | **Desktop app (Phase 2)** — GPUI main window (Rust locked §2.1; WinSDK prerequisite before M5) per ui-ux-design.md over same core, incl. **Manual settings mode** (spec §2.6, FR-18) | 3 build | M4 | Drop→paste→shape→✓ table on screen; manual mode builds identical Spec; keyboard path works |
+| M6 | **Deferred formats roadmap (after MVP M4 ships; order matters):** M6a PDF output (minimal writer) → M6b HEIC input (decoder eval) → M6c SVG rasterize (on demand) → M6d PDF input compression (largest; own spec+evals) · batch/presets as separate stretch items | Post-MVP | M4 (+M5 parallel OK) | Each promoted one at a time via intent §6 gate → spec amendment → evals; MVP never blocked by M6 |
 
 ## Sequencing rules
 
@@ -24,11 +24,12 @@
 3. **One milestone = one demo-able increment.** If a step can't be shown working, it isn't done.
 4. **No milestone silently expands scope** — new formats/features go through intent.md §6/§7 first.
 
-## Estimates (intent level, to firm up in `spec.md`/`agent.md`)
+## Estimates (intent level, updated with Stage-2 probe actuals; firm up in agent.md)
 
 - M0 probe: hours, time-boxed (kill criterion: candidate fails Windows probe → eliminated)
+- Probe actuals (Stage 2): image default-features build 6m03s (slim features in spec 2.4); GPUI resolved 644 packages but WinSDK-blocked - allow Windows SDK install time inside the M5 estimate.
 - M1–M3 core: ~2 weekends (catalog estimate for #09 — fastest build in the catalog) + eval-writing time
-- M5 desktop: +1–2 weekends depending on GPUI learning curve (if Rust/GPUI)
+- M5 desktop: +1–2 weekends depending on GPUI learning curve (after Windows SDK prerequisite)
 - M6: open-ended stretch, each item separate go/no-go
 
 ## Key risks to sequence against
@@ -36,4 +37,8 @@
 - Toolchain surprises (M0 exists precisely to surface them first)
 - Parser long tail discovered at M1 fixture step — budget fixture-growth time
 - GPUI API churn — pin exact version/rev at M0/M5; CLI (M4) remains shippable regardless
+
+
+
+
 

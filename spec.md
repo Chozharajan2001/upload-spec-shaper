@@ -269,6 +269,10 @@ encoders: JPEG JFIF density, PNG pHYs. WebP/BMP/GIF encoders have no standard
 density field here → `dpi` with those targets = `UnsupportedRequirement`
 (fail loud at pipeline stage; §2.5 verifies written density where present).
 
+### Deferred formats roadmap (post-MVP — spec amendments required before any implementation)
+
+Order: **PDF output** (minimal writer, no parser) → **HEIC/HEIF input** (decoder maturity/security review) → **SVG input** (rasterizer review, on demand) → **PDF input** (parser library + own safety evals, largest). AVIF/TIFF output only on portal-demand evidence. Until promoted by amendment to §§2.2/2.4/2.6 + evals, these remain UnsupportedInputFormat/UnsupportedRequirement — fail loud, never partial.
+
 ## 2.5 Verification rules (approved 2027-01-01)
 
 The gate between pipeline candidate bytes and any user-visible "compliant"
@@ -366,6 +370,7 @@ Precedence: usage → spec parse/validate → input sniff/caps → output prefli
 |---|---|
 | Empty | drop-zone (drag-drop + click select), multiline requirements field, privacy note "🔒 Everything stays on this device" |
 | Loaded | preview + original facts (format/size/dimensions); requirements parse preview updates as text changes; Shape button enabled only with file + valid parsed spec |
+| Manual settings (04B) | Manual-mode variant: direct controls build the same Spec (manual subsection below); Shape enabled when valid within caps |
 | Processing | indeterminate progress, cancel not offered in v1 (work is local+brief; encode loop is bounded §2.4) |
 | Success | before/after previews, ✓/✗ checklist, output path + Open-folder action (OS opener; tool itself uploads nothing) |
 | Error | banner with the §2.6 plain reason + kind; file/spec stay editable for correction |
@@ -375,6 +380,28 @@ input/button primitives (exact API pinned at build, Stage 3); native file
 picker + OS drag-drop events; checklist rows hand-rendered from `FieldCheck`s.
 **Dark mode (parked — resolved): follow system appearance** (light/dark tokens
 chosen at startup; no in-app toggle in v1). Full keyboard path; status never color-only.
+
+### Manual settings mode (desktop fallback — approved 2027-01-01)
+
+Mode toggle above the requirements field: **Paste portal rules** (default) |
+**Set manually**. Manual mode builds the *same* §2.2 `Spec` — there is no
+second pipeline, parser, or verification path.
+
+| Manual field | Control | Supported maximum (hard cap) |
+|---|---|---|
+| Format | dropdown: JPEG/PNG/WebP/BMP/GIF | §2.4 encode set only |
+| Max file size | number + KB/MB unit (§2.2 rule) | ≤ 64 MiB |
+| Width / Height | number + mode dropdown (Exact / Max / Min / Any) | ≤ 30,000 px each; canvas ≤ 60 MP |
+| Aspect ratio | optional `w:h` text | finite, > 0 (§2.2) |
+| DPI | number + mode (At least / Exact) | ≤ 65,535 (JFIF u16 density) |
+
+Rules: values above caps are rejected inline (field error, Shape disabled) —
+**never clamped silently**. Switching modes visibly replaces the inactive
+source (no mixed half-parsed/half-manual `Spec` in v1). From a parser-error
+state, **Try manual settings** opens this mode prefilled with any fields that
+did parse. CLI equivalent already exists: `--spec` JSON (no new flags in v1).
+Manual and parsed specs both render identically in Spec Preview (§2.6 desktop
+table gains a "Manual settings" state; success/error screens unchanged).
 
 ## 2.7 Edge cases & non-functional (approved 2027-01-01)
 
@@ -417,16 +444,23 @@ Determinism: same input bytes + same `Spec` → identical output bytes
 | FR-12 desktop | §2.6 desktop | `desktop-smoke` (manual checklist, M5) |
 | FR-13 enabled formats | §2.4 table | `pipeline-formats` |
 | FR-14–17 PDF/HEIC/batch | §2.2/§2.4 exclusions (conditional) | — until promoted by gate evidence |
+| FR-18 manual settings | §2.6 manual mode | desktop-smoke (manual-mode cases, M5) |
 | TR-1 safety/caps/no-network | §2.4 caps, §2.6 write rule, §2.7 | `safety-caps`, `safety-malformed` |
 | TR-2 single-language Rust pinned | §2.1 D7 lock | build reproducibility in Stage 3/5 |
 | TR-3 determinism/bounded/verify | §2.4, §2.5, §2.7 | `verification-mismatch`, determinism case in `pipeline-formats` |
 | TR-4 Windows-first/perf | §2.1 probe, §2.7 budgets | `bench`-style timing cases in Stage 4 |
 | TR-5 quality gates | this map → Stage 4 | hooks implemented Stage 4 |
 
+Traceability note: TR rows map at parent level - TR-1 covers TR-1.1 to TR-1.6 and TR-3 covers TR-3.1 to TR-3.4 (sub-IDs are implemented/evaluated under their parent row in Stage 4).
+
 Lifecycle flips at this gate: P1–P4 (`project-requirements`, `technical-requirements`,
 `app-flow`, `ui-ux-design`) → **Completed in Stage 2**. P5 completes Stage 3,
 P6 completes Stage 5 (unchanged). Intent §9 Stage-2 row → Complete.
 **Next:** Stage 3 — `agent.md` build instructions.
+
+
+
+
 
 
 

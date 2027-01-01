@@ -19,10 +19,12 @@
 ## TR-2 Single-language rule (from intent D4)
 
 - 100% of code in **one** language; deps only from that language's ecosystem, **version-pinned**.
-- ⏳ **D7 gate — candidate stacks:**
+- ✅ **D7 LOCKED — Rust (Stage 2 §2.1, 2027-01-01):**
   - **Rust** (+ GPUI desktop, Phase 2): mature Windows toolchain; `image` crate (PNG/JPEG/WebP…), pure-Rust HEIC crates exist; PDF crates exist. GPUI pre-1.0 → pin revision.
   - **Pure Blood** (+ Blood `ui`): unique/showcase value; but pre-alpha, no backward-compat guarantee, Windows experimental, `pkg/image` has no HEIC/PDF.
-- Gate method (Stage 2 start, time-boxed): hello-probe per candidate — install on this Windows machine, decode→resize→re-encode an image, run its tests. Score against: Windows stability · format coverage · PDF/HEIC path · UI/visuals · build time · learning goal. Result recorded in `spec.md`; **D7 must close before `agent.md`.**
+- Probe outcome (spec §2.1): Rust image pipeline PASS on this machine (rustc/cargo 1.100.1, image 0.25.10); Blood 0.0.28 check OK but native link blocked (no Windows SDK) + pre-alpha + no HEIC/PDF → rejected for this repo. GPUI retained Phase-2 conditional on Windows SDK before M5.
+
+Deferred-formats note (roadmap, intent §6): PDF output → HEIC input (decoder maturity/security review) → SVG rasterize → PDF input (parser attack-surface review, own evals). Each promotion needs a dependency + security review in a spec amendment before code; MVP exclusions stay fail-loud. No deferred format may enter MVP scope silently.
 
 ## TR-3 Correctness
 
@@ -45,9 +47,7 @@
 - Malformed-input safety test set · format/lint/test hooks via the chosen toolchain only
 - `spec.md` maps every FR/TR here to acceptance criteria + evals
 
-## Open questions
+## Resolved in Stage 2 (ex-open questions — pointers to spec)
 
-- Exact decode caps, performance budget, output-naming — all `spec.md`.
-- If Rust: GPUI pinned by git rev or versioned crate? If Blood: compiler pin in `package.blood`.
-
-
+- Decode caps ✅ spec §2.4 (64 MiB / 60 MP / 30,000px); performance budgets ✅ spec §2.7; output naming ✅ spec §2.6.
+- GPUI pinning: 0.3.0 attempted in probe; final rev locked at M5 after Windows SDK install (spec §2.1) — **only remaining item, owned by Stage 3/M5.**

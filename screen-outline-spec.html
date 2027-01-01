@@ -1,0 +1,454 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upload Spec Shaper — Screen Outline Spec (Visual Spec / Wireframe)</title>
+<style>
+  :root{
+    --ink:#17202b; --muted:#5b6b7c; --line:#cbd5e1; --line-dark:#94a3b8;
+    --bg:#eef1f5; --card:#ffffff; --wire:#f8fafc; --accent:#2563eb; --accent-soft:#dbeafe;
+    --ok:#15803d; --ok-bg:#dcfce7; --bad:#b91c1c; --bad-bg:#fee2e2; --warn-bg:#fef3c7;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:15px;line-height:1.45}
+  .page{max-width:980px;margin:0 auto;padding:28px 18px 48px}
+  /* ---------- document header ---------- */
+  .doc-header{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px;margin-bottom:22px}
+  .doc-header .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 6px}
+  .doc-header h1{font-size:30px;margin:0 0 8px;line-height:1.15}
+  .doc-header p{margin:6px 0;color:var(--muted)}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .meta span{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:12.5px;background:var(--wire)}
+  .index{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 22px;margin-bottom:22px}
+  .index h2{font-size:15px;margin:2px 0 10px}
+  .index ol{margin:0;padding-left:22px;color:var(--muted)}
+  .index li{margin:2px 0}
+  .print-hint{border:1px dashed var(--line-dark);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--muted);margin-top:14px}
+  /* ---------- screen cards ---------- */
+  .screen-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px 22px;margin-bottom:24px;break-inside:avoid;page-break-inside:avoid}
+  .screen-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:14px}
+  .screen-no{font-size:12px;font-weight:800;letter-spacing:.12em;color:#fff;background:var(--ink);border-radius:6px;padding:3px 9px}
+  .screen-head h2{font-size:21px;margin:0}
+  .state-pill{margin-left:auto;font-size:12px;font-weight:700;border-radius:999px;padding:3px 11px;background:var(--accent-soft);color:var(--accent)}
+  .state-pill.ok{background:var(--ok-bg);color:var(--ok)} .state-pill.bad{background:var(--bad-bg);color:var(--bad)} .state-pill.mute{background:#e2e8f0;color:var(--muted)}
+  /* ---------- wireframes ---------- */
+  .wireframe{background:var(--wire);border:1.5px solid var(--line-dark);border-radius:12px;padding:14px;margin-bottom:16px;position:relative}
+  .wf-label{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin:0 0 10px}
+  .win{border:1.5px solid var(--line-dark);border-radius:10px;background:#fff;overflow:hidden}
+  .win-bar{display:flex;align-items:center;gap:7px;background:#e8edf3;border-bottom:1px solid var(--line);padding:8px 12px;font-size:12.5px;font-weight:600}
+  .dot{width:10px;height:10px;border-radius:50%;background:#cbd5e1;border:1px solid var(--line-dark);display:inline-block}
+  .lock{margin-left:auto;font-size:11.5px;color:var(--ok);font-weight:700}
+  .win-body{padding:16px}
+  .win-title{font-size:17px;font-weight:700;margin:0 0 4px}
+  .win-sub{font-size:12.5px;color:var(--muted);margin:0 0 14px}
+  .cols{display:flex;gap:14px}
+  .col{flex:1;min-width:0}
+  .dropzone{border:2px dashed var(--line-dark);border-radius:12px;background:var(--wire);text-align:center;padding:26px 12px;margin-bottom:12px}
+  .dropzone .dz-icon{font-size:26px}
+  .dropzone .dz-main{font-weight:700;font-size:14.5px;margin:6px 0 2px}
+  .dropzone .dz-sub{font-size:12px;color:var(--muted)}
+  .field-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
+  .textarea{border:1.5px solid var(--line-dark);border-radius:8px;background:#fff;min-height:74px;padding:9px 11px;font-size:13px;color:var(--muted)}
+  .textarea.filled{color:var(--ink)}
+  .inputline{border:1.5px solid var(--line-dark);border-radius:8px;background:#fff;padding:8px 11px;font-size:13px}
+  .seg{display:inline-flex;border:1.5px solid var(--line-dark);border-radius:8px;overflow:hidden;margin:0 0 10px;background:#fff}.seg span{padding:5px 12px;font-size:12px;font-weight:700;color:var(--muted)}.seg span.on{background:var(--accent);color:#fff} .btn{display:inline-block;border-radius:9px;padding:10px 20px;font-weight:700;font-size:14px;text-align:center}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.disabled{background:#e2e8f0;color:#8a97a8;border:1px solid var(--line)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line-dark)}
+  .btn-row{display:flex;gap:10px;align-items:center;margin-top:14px}
+  .btn-note{font-size:12px;color:var(--muted)}
+  .preview{border:1.5px solid var(--line-dark);border-radius:10px;background:repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9 10px,#e8eef5 10px,#e8eef5 20px);min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center;padding:10px}
+  .facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+  .specrows{border:1.5px solid var(--line-dark);border-radius:10px;overflow:hidden;background:#fff}
+  .specrows .row{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;font-size:13px;border-bottom:1px solid var(--line)}
+  .specrows .row:last-child{border-bottom:none}
+  .specrows .k{font-weight:700}.specrows .v{color:var(--muted)}
+  .ok{color:var(--ok);font-weight:800}.bad{color:var(--bad);font-weight:800}
+  .checkrow{display:flex;gap:9px;align-items:baseline;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:7px;font-size:13.5px}
+  .checkrow .req{margin-left:auto;color:var(--muted);font-size:12.5px}
+  .progress{height:14px;border:1.5px solid var(--line-dark);border-radius:999px;background:repeating-linear-gradient(45deg,var(--accent-soft),var(--accent-soft) 12px,#fff 12px,#fff 24px);margin:12px 0 8px}
+  .steps{font-size:13px;color:var(--muted)}
+  .steps .now{color:var(--ink);font-weight:700}
+  .banner{border:1.5px solid var(--bad);border-left-width:6px;background:var(--bad-bg);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+  .banner .b-title{font-weight:800;color:var(--bad);margin:0 0 3px}
+  .banner p{margin:0;font-size:13px}
+  .term{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:16px 18px;font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+  .term .dim{color:#94a3b8}.term .grn{color:#4ade80}
+  .tag{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:800;margin-right:6px;flex:none}
+  .anno{font-size:11.5px;color:var(--muted);margin-top:10px}
+  .anno span{margin-right:14px;white-space:nowrap}
+  /* ---------- screen spec tables ---------- */
+  .screen-spec h3{font-size:14px;margin:16px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+  table.spec{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.spec th{text-align:left;vertical-align:top;width:168px;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);font-weight:700;white-space:nowrap}
+  table.spec td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  table.spec td ul{margin:0;padding-left:18px}
+  .code{font-family:ui-monospace,Consolas,monospace;background:#eef2f7;border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:12.5px}
+  .doc-footer{color:var(--muted);font-size:12.5px;text-align:center;padding:6px 0 0}
+  /* ---------- print ---------- */
+  @page{size:A4 portrait;margin:13mm}
+  @media print{
+    body{background:#fff;font-size:11.5pt}
+    .page{max-width:none;padding:0}
+    .no-print{display:none !important}
+    .doc-header,.index,.screen-card{border:1px solid #999;box-shadow:none}
+    .screen-card{break-inside:avoid;page-break-inside:avoid;margin-bottom:14mm}
+    .wireframe,.win,.term{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    a{color:inherit;text-decoration:none}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="doc-header">
+    <p class="kicker">Upload Spec Shaper · Stage 2.5 · Visual Spec</p>
+    <h1>Screen Outline Spec — Annotated Wireframes</h1>
+    <p>Low-fidelity structural outlines for every screen/state, each followed by its structured specification. <strong>Direction only — no application logic, no prototype code.</strong> Structure is framework-neutral (GPUI desktop target per spec §2.1; terminal-equivalent CLI included).</p>
+    <div class="meta">
+      <span>Based on: <span class="code">spec.md</span> §§2.1–2.8 · plan/intent.md · ui-ux-design.md · app-flow.md</span>
+      <span>Status: 📝 Draft for approval</span>
+      <span>2027-01-01</span>
+    </div>
+    <p class="print-hint no-print">🖨️ Press <strong>Ctrl+P</strong> and choose <em>Save as PDF</em> — print CSS keeps each screen card on one clean page. No scripts, no external assets; this file works offline.</p>
+  </header>
+
+  <nav class="index">
+    <h2>Screens in this document (logical flow order)</h2>
+    <ol>
+      <li>CLI — Command &amp; Proof (MVP terminal)</li>
+      <li>Desktop — Empty / Start</li>
+      <li>Desktop — File Loaded</li>
+      <li>Desktop — Spec Preview (sanity check)</li>
+      <li>Desktop — Manual Settings (04B, fallback variant)</li>
+      <li>Desktop — Processing</li>
+      <li>Desktop — Success</li>
+      <li>Desktop — Error</li>
+    </ol>
+  </nav>
+
+  <!-- ================= SCREEN 01 ================= -->
+  <section class="screen-card">
+    <div class="screen-head"><span class="screen-no">SCREEN 01</span><h2>CLI — Command &amp; Proof</h2><span class="state-pill">MVP · Terminal</span></div>
+    <div class="wireframe">
+      <p class="wf-label">Wireframe — terminal window</p>
+      <div class="term"><span class="dim">$</span> specshape vacation.jpg --to "JPEG under 100KB 200x230px"
+<span class="dim">Parsed: JPEG · ≤102400 B · 200×230 Exact</span>
+<span class="dim">Shaping locally…</span>
+vacation_compliant.jpg <span class="dim">(98.0 KB)</span>
+  <span class="grn">✓</span> Format        JPEG          required: JPEG
+  <span class="grn">✓</span> File size     98.0 KB       required: ≤ 100 KB
+  <span class="grn">✓</span> Dimensions    200x230 px    required: 200x230 px
+<span class="dim">exit 0</span></div>
+      <p class="anno"><span><span class="tag">1</span>command line</span><span><span class="tag">2</span>parsed spec shown</span><span><span class="tag">3</span>proof table (stdout)</span><span><span class="tag">4</span>exit code</span></p>
+    </div>
+    <div class="screen-spec">
+      <h3>Specification</h3>
+      <table class="spec">
+        <tr><th>Screen Title</th><td>CLI — Command &amp; Proof</td></tr>
+        <tr><th>Route / URL</th><td>Terminal (no route). Command: <span class="code">specshape &lt;INPUT&gt; (--to "…" | --spec FILE.json) [--output PATH]</span></td></tr>
+        <tr><th>Purpose</th><td>MVP interface: run one shape-and-verify job, print the proof, signal result via exit code.</td></tr>
+        <tr><th>Key UI Elements</th><td><ul><li>1 — command + flags (exactly one of <span class="code">--to</span>/<span class="code">--spec</span>)</li><li>2 — parsed-constraint line before shaping</li><li>3 — proof table (rendered from verification report)</li><li>4 — exit code 0–4 per spec §2.6</li></ul></td></tr>
+        <tr><th>User Actions</th><td>Type command → read parsed line / proof → use output file. Errors print to stderr as <span class="code">error: &lt;Kind&gt;: reason</span>.</td></tr>
+        <tr><th>Data / API Fields</th><td><span class="code">INPUT</span> path · <span class="code">--to</span> requirement text <em>or</em> <span class="code">--spec</span> JSON (schema v1) · optional <span class="code">--output</span> · stdout proof · stderr error · exit code. No network/API.</td></tr>
+        <tr><th>Edge Cases &amp; States</th><td>Both/neither source flag → exit 1 · parse/conflict/impossible → exit 3 · input problems → exit 2 · verification/internal fail → exit 4 (spec §2.6 map).</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= SCREEN 02 ================= -->
+  <section class="screen-card">
+    <div class="screen-head"><span class="screen-no">SCREEN 02</span><h2>Desktop — Empty / Start</h2><span class="state-pill mute">State: Empty</span></div>
+    <div class="wireframe">
+      <p class="wf-label">Wireframe — desktop window</p>
+      <div class="win">
+        <div class="win-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Upload Spec Shaper <span class="lock">🔒 Stays on this device</span></div>
+        <div class="win-body">
+          <p class="win-title">Shape a file for this portal</p>
+          <p class="win-sub">Drop your photo, paste the portal's rules — we make the file fit, and prove it.</p>
+          <div class="cols">
+            <div class="col">
+              <div class="dropzone"><div class="dz-icon">🖼️</div><p class="dz-main">Drop your photo here</p><p class="dz-sub">or click to choose · JPG · PNG · WebP · GIF · BMP · TIFF</p></div>
+            </div>
+            <div class="col">
+              <p class="field-label">1 · Portal requirements</p><div class="seg"><span class="on">Paste rules</span><span>Set manually</span></div>
+              <div class="textarea">Paste the rules here, e.g.<br>"Photograph must be JPEG under 100KB, 200x230 pixels"</div>
+              <p class="btn-row"><span class="btn disabled">Shape it</span><span class="btn-note">Add a file + rules to enable</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="anno"><span><span class="tag">1</span>privacy lock (always visible)</span><span><span class="tag">2</span>drop-zone / picker</span><span><span class="tag">3</span>requirements field</span><span><span class="tag">4</span>disabled CTA + hint</span></p>
+    </div>
+    <div class="screen-spec">
+      <h3>Specification</h3>
+      <table class="spec">
+        <tr><th>Screen Title</th><td>Desktop — Empty / Start</td></tr>
+        <tr><th>Route / URL</th><td>Desktop app — single main window (Empty state). No URL.</td></tr>
+        <tr><th>Purpose</th><td>First-run landing: invite the two inputs (file + rules) with the privacy promise front-and-center.</td></tr>
+        <tr><th>Key UI Elements</th><td><ul><li>1 — window chrome + 🔒 "Stays on this device" lock label</li><li>2 — drop-zone (drag-drop + click-to-choose) with enabled format hint</li><li>3 — multiline requirements text field with example placeholder</li><li>4 — Shape button (disabled) + enabling hint</li></ul></td></tr>
+        <tr><th>User Actions</th><td>Drop/select file → Screen 03 · type/paste requirements (any time) · Shape stays disabled until both inputs present + spec parses.</td></tr>
+        <tr><th>Data / API Fields</th><td><span class="code">InputFile?</span> (empty) · <span class="code">RequirementText</span> (empty) · no network/API fields.</td></tr>
+        <tr><th>Edge Cases &amp; States</th><td>Unsupported file dropped (incl. PDF/HEIC in MVP — deferred post-MVP roadmap, spec §2.4) → Error (06) · requirements typed first is allowed (order-independent) · keyboard: Tab reaches picker + text field.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= SCREEN 03 ================= -->
+  <section class="screen-card">
+    <div class="screen-head"><span class="screen-no">SCREEN 03</span><h2>Desktop — File Loaded</h2><span class="state-pill mute">State: Loaded</span></div>
+    <div class="wireframe">
+      <p class="wf-label">Wireframe — desktop window</p>
+      <div class="win">
+        <div class="win-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Upload Spec Shaper <span class="lock">🔒 Stays on this device</span></div>
+        <div class="win-body">
+          <div class="cols">
+            <div class="col">
+              <p class="field-label">Your file</p>
+              <div class="preview">🖼️<br>photo preview<br><span style="font-size:11px">vacation.jpg</span></div>
+              <div class="facts"><span class="chip">JPEG</span><span class="chip">4.2 MB</span><span class="chip">4032×3024</span><span class="chip">📍 EXIF stripped on output</span></div>
+            </div>
+            <div class="col">
+              <p class="field-label">1 · Portal requirements</p><div class="seg"><span class="on">Paste rules</span><span>Set manually</span></div>
+              <div class="textarea filled">"JPEG under 100KB, 200x230 pixels"</div>
+              <p class="btn-row"><span class="btn disabled">Shape it</span><span class="btn-note">…checking rules</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="anno"><span><span class="tag">1</span>preview thumbnail</span><span><span class="tag">2</span>original facts chips</span><span><span class="tag">3</span>filled requirements</span><span><span class="tag">4</span>CTA until spec valid</span></p>
+    </div>
+    <div class="screen-spec">
+      <h3>Specification</h3>
+      <table class="spec">
+        <tr><th>Screen Title</th><td>Desktop — File Loaded</td></tr>
+        <tr><th>Route / URL</th><td>Desktop app — main window (Loaded state). No URL.</td></tr>
+        <tr><th>Purpose</th><td>Confirm what was loaded (sniffed format/size/dimensions) before any parsing/shaping happens.</td></tr>
+        <tr><th>Key UI Elements</th><td><ul><li>1 — image preview thumbnail (first frame for GIF)</li><li>2 — facts chips: sniffed format · byte size · dimensions (+ metadata-strip note)</li><li>3 — requirements field (filled)</li><li>4 — Shape button (disabled until Screen 04 spec is valid)</li></ul></td></tr>
+        <tr><th>User Actions</th><td>Verify the right file loaded · edit requirements · remove/replace file (returns to Screen 02) · proceed when spec preview validates.</td></tr>
+        <tr><th>Data / API Fields</th><td><span class="code">InputFile{path, sniffedFormat, byteSize, width, height}</span> · <span class="code">RequirementText</span>. Caps (§2.4) already checked — oversize never reaches this screen.</td></tr>
+        <tr><th>Edge Cases &amp; States</th><td>Corrupt/truncated file → Error (06) · zero-dimension header → Error · extension lies ignored (sniff wins) · huge file → Error with cap explained.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= SCREEN 04 ================= -->
+  <section class="screen-card">
+    <div class="screen-head"><span class="screen-no">SCREEN 04</span><h2>Desktop — Spec Preview</h2><span class="state-pill">State: Ready</span></div>
+    <div class="wireframe">
+      <p class="wf-label">Wireframe — desktop window</p>
+      <div class="win">
+        <div class="win-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Upload Spec Shaper <span class="lock">🔒 Stays on this device</span></div>
+        <div class="win-body">
+          <div class="cols">
+            <div class="col">
+              <div class="preview" style="min-height:120px">🖼️<br>vacation.jpg<br><span style="font-size:11px">4032×3024 → will become 200×230</span></div>
+              <div class="facts"><span class="chip">JPEG</span><span class="chip">4.2 MB</span><span class="chip">4032×3024</span></div>
+            </div>
+            <div class="col">
+              <p class="field-label">We understood the rules as:</p>
+              <div class="specrows">
+                <div class="row"><span class="k">Format</span><span class="v">JPEG</span></div>
+                <div class="row"><span class="k">Max size</span><span class="v">≤ 100 KB (102,400 B)</span></div>
+                <div class="row"><span class="k">Width</span><span class="v">exactly 200 px</span></div>
+                <div class="row"><span class="k">Height</span><span class="v">exactly 230 px</span></div>
+              </div>
+              <p class="btn-row"><span class="btn primary">Shape it →</span><span class="btn-note">Looks right? Shaping happens only on this device.</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="anno"><span><span class="tag">1</span>parsed Spec as readable rows</span><span><span class="tag">2</span>before→after dimension hint</span><span><span class="tag">3</span>Shape enabled only here</span></p>
+    </div>
+    <div class="screen-spec">
+      <h3>Specification</h3>
+      <table class="spec">
+        <tr><th>Screen Title</th><td>Desktop — Spec Preview (sanity check)</td></tr>
+        <tr><th>Route / URL</th><td>Desktop app — main window (Ready state). No URL.</td></tr>
+        <tr><th>Purpose</th><td>Show-your-working checkpoint: the user confirms the parsed `Spec` before anything is transformed.</td></tr>
+        <tr><th>Key UI Elements</th><td><ul><li>1 — parsed constraints as plain-word rows (one per present field)</li><li>2 — original facts + resulting target dimensions hint</li><li>3 — Shape button (enabled; primary)</li><li>Requirements field remains editable — editing re-validates back toward Screen 03/06</li></ul></td></tr>
+        <tr><th>User Actions</th><td>Sanity-check rows → <strong>Shape it</strong> (→ Screen 05) · rows look wrong? Switch to <strong>Manual settings (04B)</strong> · edit text to re-parse · replace file (→ Screen 03).</td></tr>
+        <tr><th>Data / API Fields</th><td><span class="code">Spec{format?, max_bytes?, width?, height?, aspect_ratio?, dpi?}</span> (§2.2) · <span class="code">InputFile</span>. No network/API.</td></tr>
+        <tr><th>Edge Cases &amp; States</th><td>Unparsable/contradictory text → Error (06), Shape disabled · unsupported target (PDF) → Error (06) · identical rules re-typed dedupe silently (parser §2.3).</td></tr>
+      </table>
+    </div>
+  </section>
+
+    <!-- ================= SCREEN 04B ================= -->
+  <section class="screen-card">
+    <div class="screen-head"><span class="screen-no">SCREEN 04B</span><h2>Desktop — Manual Settings</h2><span class="state-pill">Variant of 04 · Fallback</span></div>
+    <div class="wireframe">
+      <p class="wf-label">Wireframe — desktop window (manual mode)</p>
+      <div class="win">
+        <div class="win-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Upload Spec Shaper <span class="lock">🔒 Stays on this device</span></div>
+        <div class="win-body">
+          <div class="cols">
+            <div class="col">
+              <div class="preview" style="min-height:120px">🖼️<br>vacation.jpg<br><span style="font-size:11px">4032×3024</span></div>
+              <div class="facts"><span class="chip">JPEG</span><span class="chip">4.2 MB</span></div>
+              <p class="btn-note" style="margin-top:10px">Same file — you set the targets yourself instead of pasting rules.</p>
+            </div>
+            <div class="col">
+              <div class="seg"><span>Paste rules</span><span class="on">Set manually</span></div>
+              <p class="field-label">Format</p>
+              <div class="inputline"><strong>JPEG</strong> ▾ &nbsp;<span style="color:var(--muted)">(PNG · WebP · BMP · GIF)</span></div>
+              <p class="field-label" style="margin-top:10px">Max file size</p>
+              <div class="inputline"><strong>100</strong> &nbsp;KB ▾ &nbsp;<span style="color:var(--muted)">· max 64 MB</span></div>
+              <p class="field-label" style="margin-top:10px">Width / Height</p>
+              <div class="inputline"><strong>200</strong> Exact ▾ &nbsp;×&nbsp; <strong>230</strong> Exact ▾</div>
+              <p class="field-label" style="margin-top:10px">Aspect ratio (optional) · DPI</p>
+              <div class="inputline"><span style="color:var(--muted)">e.g. 4:3</span> &nbsp;·&nbsp; <span style="color:var(--muted)">____</span> At least ▾</div>
+              <p class="btn-row"><span class="btn primary">Shape it →</span><span class="btn-note">Limits: 30,000px · 60 MP · 64 MiB — over-limit values are rejected, never clamped.</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="anno"><span><span class="tag">1</span>mode toggle (Paste | Manual)</span><span><span class="tag">2</span>direct controls = same Spec</span><span><span class="tag">3</span>supported-max hints inline</span></p>
+    </div>
+    <div class="screen-spec">
+      <h3>Specification</h3>
+      <table class="spec">
+        <tr><th>Screen Title</th><td>Desktop — Manual Settings (04B, variant of Spec Preview)</td></tr>
+        <tr><th>Route / URL</th><td>Desktop app — main window (Manual mode). No URL. Toggle lives above the requirements field (Screens 02–03).</td></tr>
+        <tr><th>Purpose</th><td>Parser escape hatch: user sets every constraint directly when pasted text can't be parsed confidently — or prefers direct control. Same pipeline/verification as parsed specs.</td></tr>
+        <tr><th>Key UI Elements</th><td><ul><li>1 — mode toggle: Paste rules | Set manually (switching visibly replaces the inactive source; no mixed spec in v1)</li><li>2 — Format dropdown (JPEG/PNG/WebP/BMP/GIF) · Max size number+unit · Width/Height number+Exact/Max/Min/Any · Aspect (optional) · DPI number+AtLeast/Exact</li><li>3 — supported-max hints per field; Shape button</li></ul></td></tr>
+        <tr><th>User Actions</th><td>Set fields → inline validation → Shape it (→ 05) · switch back to Paste rules · from parser Error (07): "Try manual settings" opens here prefilled with any fields that did parse.</td></tr>
+        <tr><th>Data / API Fields</th><td>Builds the identical <span class="code">Spec</span> (§2.2) from controls — no second data path. CLI equivalent: <span class="code">--spec</span> JSON (no new flags).</td></tr>
+        <tr><th>Edge Cases &amp; States</th><td>Over-cap values (size &gt;64 MiB · side &gt;30,000px · canvas &gt;60 MP · DPI &gt;65,535) → inline field error, Shape disabled, <strong>never silently clamped</strong> · all-empty manual spec → same EmptySpec error as parser.</td></tr>
+      </table>
+    </div>
+  </section>
+  <!-- ================= SCREEN 05 ================= -->
+  <section class="screen-card">
+    <div class="screen-head"><span class="screen-no">SCREEN 05</span><h2>Desktop — Processing</h2><span class="state-pill mute">State: Processing</span></div>
+    <div class="wireframe">
+      <p class="wf-label">Wireframe — desktop window</p>
+      <div class="win">
+        <div class="win-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Upload Spec Shaper <span class="lock">🔒 Stays on this device</span></div>
+        <div class="win-body">
+          <p class="win-title">Shaping your file…</p>
+          <p class="win-sub">All on this device — nothing is uploaded.</p>
+          <div class="progress"></div>
+          <p class="steps">✓ Read file &nbsp;·&nbsp; ✓ Understand rules &nbsp;·&nbsp; <span class="now">◉ Resize &amp; compress to ≤100 KB</span> &nbsp;·&nbsp; Verify every rule</p>
+          <p class="btn-row"><span class="btn disabled">Shape it</span><span class="btn-note">Usually a few seconds (spec §2.7 budgets)</span></p>
+        </div>
+      </div>
+      <p class="anno"><span><span class="tag">1</span>indeterminate progress (bounded work §2.4)</span><span><span class="tag">2</span>step line</span><span><span class="tag">3</span>no cancel in v1</span></p>
+    </div>
+    <div class="screen-spec">
+      <h3>Specification</h3>
+      <table class="spec">
+        <tr><th>Screen Title</th><td>Desktop — Processing</td></tr>
+        <tr><th>Route / URL</th><td>Desktop app — main window (Processing state). No URL.</td></tr>
+        <tr><th>Purpose</th><td>Honest feedback while the bounded local pipeline runs (decode → solve → search → verify).</td></tr>
+        <tr><th>Key UI Elements</th><td><ul><li>1 — progress bar (indeterminate; work is bounded ≤32 encodes, §2.4)</li><li>2 — step line naming current phase</li><li>3 — Shape button disabled (no double-submit)</li></ul></td></tr>
+        <tr><th>User Actions</th><td>None required (wait). No cancel control in v1 (spec §2.6) — jobs are seconds-bounded by design.</td></tr>
+        <tr><th>Data / API Fields</th><td><span class="code">Spec</span> + <span class="code">InputFile</span> (in-flight) · phase label only. No progress % from the encoder (not meaningful mid-search).</td></tr>
+        <tr><th>Edge Cases &amp; States</th><td>Impossible constraints → Error (06) at search end · verification mismatch → Error (06) — this screen never shows "done" without §2.5 pass.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= SCREEN 06 ================= -->
+  <section class="screen-card">
+    <div class="screen-head"><span class="screen-no">SCREEN 06</span><h2>Desktop — Success</h2><span class="state-pill ok">State: Verified ✓</span></div>
+    <div class="wireframe">
+      <p class="wf-label">Wireframe — desktop window</p>
+      <div class="win">
+        <div class="win-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Upload Spec Shaper <span class="lock">🔒 Stays on this device</span></div>
+        <div class="win-body">
+          <p class="win-title"><span class="ok">✓</span> Ready to upload</p>
+          <p class="win-sub">Verified against every rule you pasted. Original file untouched.</p>
+          <div class="cols">
+            <div class="col">
+              <p class="field-label">Before → After</p>
+              <div class="preview" style="min-height:110px">🖼️ 4.2 MB · 4032×3024<br>→ 🖼️ <strong>98.0 KB · 200×230</strong></div>
+            </div>
+            <div class="col">
+              <div class="checkrow"><span class="ok">✓</span> Format — JPEG <span class="req">required: JPEG</span></div>
+              <div class="checkrow"><span class="ok">✓</span> File size — 98.0 KB <span class="req">required: ≤100 KB</span></div>
+              <div class="checkrow"><span class="ok">✓</span> Dimensions — 200×230 <span class="req">required: 200x230 px</span></div>
+            </div>
+          </div>
+          <p class="btn-row"><span class="btn primary">📁 Open folder</span><span class="btn ghost">Shape another</span><span class="btn-note"><span class="code">vacation_compliant.jpg</span></span></p>
+        </div>
+      </div>
+      <p class="anno"><span><span class="tag">1</span>before/after</span><span><span class="tag">2</span>proof checklist (never color-only)</span><span><span class="tag">3</span>output path + actions</span></p>
+    </div>
+    <div class="screen-spec">
+      <h3>Specification</h3>
+      <table class="spec">
+        <tr><th>Screen Title</th><td>Desktop — Success</td></tr>
+        <tr><th>Route / URL</th><td>Desktop app — main window (Success state). No URL.</td></tr>
+        <tr><th>Purpose</th><td>Present the verified output + proof; the user uploads it themselves (tool never submits).</td></tr>
+        <tr><th>Key UI Elements</th><td><ul><li>1 — before/after previews with size/dims</li><li>2 — ✓ checklist per constraint (symbol + words)</li><li>3 — output filename/path · Open folder (primary) · Shape another (reset)</li></ul></td></tr>
+        <tr><th>User Actions</th><td>Open folder → upload elsewhere · Shape another (back to Screen 02) · copy path.</td></tr>
+        <tr><th>Data / API Fields</th><td><span class="code">VerificationReport{all_pass=true, checks[]}</span> · <span class="code">OutputFile{path, bytes, format, width, height}</span> · original untouched flag.</td></tr>
+        <tr><th>Edge Cases &amp; States</th><td>Output name taken → `_1` suffix (§2.6) shown in path · partial checklist impossible here by construction (§2.5 gate) — any ✗ routes to Screen 07.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= SCREEN 07 ================= -->
+  <section class="screen-card">
+    <div class="screen-head"><span class="screen-no">SCREEN 07</span><h2>Desktop — Error</h2><span class="state-pill bad">State: Error</span></div>
+    <div class="wireframe">
+      <p class="wf-label">Wireframe — desktop window</p>
+      <div class="win">
+        <div class="win-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Upload Spec Shaper <span class="lock">🔒 Stays on this device</span></div>
+        <div class="win-body">
+          <div class="banner">
+            <p class="b-title">✗ We couldn't shape this file</p>
+            <p><strong>That photo is 72 MB.</strong> Our safety limit is 64 MB — please choose a smaller original. Nothing was changed or uploaded.</p>
+          </div>
+          <div class="cols">
+            <div class="col">
+              <p class="field-label">What you gave us</p>
+              <div class="specrows">
+                <div class="row"><span class="k">File</span><span class="v">huge-photo.png · 72 MB</span></div>
+                <div class="row"><span class="k">Rules</span><span class="v">JPEG · ≤100 KB</span></div>
+                <div class="row"><span class="k">Problem</span><span class="v"><span class="bad">✗</span> InputTooLarge</span></div>
+              </div>
+            </div>
+            <div class="col">
+              <p class="btn-row" style="margin-top:26px"><span class="btn primary">Choose another file</span></p>
+              <p class="btn-row"><span class="btn ghost">⌨ Try manual settings</span></p><p class="btn-row"><span class="btn ghost">← Back to rules</span></p>
+              <p class="btn-note">No output file was written.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="anno"><span><span class="tag">1</span>plain-language banner (specifics + next step)</span><span><span class="tag">2</span>what-was-given summary</span><span><span class="tag">3</span>recovery actions</span></p>
+    </div>
+    <div class="screen-spec">
+      <h3>Specification</h3>
+      <table class="spec">
+        <tr><th>Screen Title</th><td>Desktop — Error</td></tr>
+        <tr><th>Route / URL</th><td>Desktop app — main window (Error state over Loaded/Spec context). No URL.</td></tr>
+        <tr><th>Purpose</th><td>Explain exactly what failed and the next action — calmly, with inputs preserved for correction.</td></tr>
+        <tr><th>Key UI Elements</th><td><ul><li>1 — error banner: headline + plain reason + what to do next</li><li>2 — summary rows (file / rules / problem kind)</li><li>3 — recovery actions (replace file · back to rules); "no output written" note</li></ul></td></tr>
+        <tr><th>User Actions</th><td>Fix the named thing (smaller/different file, reword rules) → retry via Screens 03–04 · parser errors offer <strong>Try manual settings</strong> (04B, prefilled) · dismiss back to editing.</td></tr>
+        <tr><th>Data / API Fields</th><td><span class="code">ErrorKind</span> (§2.6 exit-map kinds) · <span class="code">InputFile?</span> · <span class="code">Spec?</span> retained for correction · <span class="code">VerificationReport?</span> when mismatch.</td></tr>
+        <tr><th>Edge Cases &amp; States</th><td>Banner variants: too-large · unsupported format (incl. PDF/HEIC until post-MVP promotion) · unparsable rules ("we couldn't understand …") · impossible fit · output exists/unwritable · verification mismatch (rare; says check failed, file not saved). Inputs are never discarded silently.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <p class="doc-footer">Upload Spec Shaper — Screen Outline Spec (Stage 2.5) · Draft for approval before Stage 3 (`agent.md`) · Source of truth: `spec.md` §§2.1–2.8</p>
+
+</div>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+

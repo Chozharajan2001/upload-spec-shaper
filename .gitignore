@@ -4,7 +4,6 @@
 
 # Language build caches (only the chosen stack's will appear; harmless until D7 closes)
 /target/
-.blood-cache/
 
 # OS / editor noise
 .DS_Store

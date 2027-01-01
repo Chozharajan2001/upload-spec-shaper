@@ -41,6 +41,9 @@ into `spec.md` acceptance criteria and Stage-4 evals.
 | FR-15 | PDF input / compress-existing-PDF-to-target | Post-MVP, conditional (D6) |
 | FR-16 | HEIC input | Post-MVP, conditional (D6) |
 | FR-17 | Batch mode ("shape this folder for this portal") | Stretch |
+| FR-18 | Manual output settings mode (desktop): user sets format/max-size/width/height/aspect/DPI directly, capped at supported maxima; builds the same Spec; reachable from parser-error state prefilled with parsed fields | Phase 2 (CLI equivalent: --spec, MVP) |
+
+> FR-14…17 are the post-MVP roadmap (intent §6): **PDF output first**, then HEIC input evaluation, then PDF input (largest). Until promoted, PDF/HEIC/SVG/AVIF inputs and PDF targets fail loud as unsupported — tracked in implementation-plan M6, not dropped.
 
 ## Boundaries (from intent.md §6)
 
@@ -54,12 +57,9 @@ auto-submit · general image editor/PDF suite.
 - Zero network calls in v1 (auditable — no networking dependency in core)
 - Non-developer flow (file + text → compliant file) completes in under 60 seconds; CLI transform under 10 seconds on the dev machine
 
-## Open questions for spec stage
+## Resolved in Stage 2 (ex-open questions — pointers to spec)
 
-- "100KB" = 1000 or 1024 bytes? (per-fixture decision, recorded in evals)
-- Exact dimensions: crop-to-fit or pad/letterbox — and may user choose?
-- Output filename/location convention (`*_compliant`, same folder?)
-- Final format list depends on D7 language gate
-
-
-
+- KB = 1024 bytes ✅ spec §2.2 (KiB/MiB explicit; per-fixture exceptions recorded in evals, Stage 4).
+- Crop vs pad ✅ spec §2.4: center crop-to-fill, no pad in v1; user choice not offered in v1.
+- Output naming ✅ spec §2.6: `<stem>_compliant.<ext>` + suffix, never overwrite.
+- Format list (D7) ✅ locked spec §2.1/§2.4: Rust, decode/encode subsets; PDF/HEIC deferred roadmap (intent §6).

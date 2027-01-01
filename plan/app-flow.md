@@ -23,6 +23,7 @@
 1. Open app → empty state invites: *"Drop a photo, paste the portal's rules"*
 2. Drop/select file → show preview + original facts (format, size, dimensions)
 3. Paste requirements → show parsed constraints as readable rows user can sanity-check
+3b. **Or toggle Set manually** — direct controls build the identical Spec (caps §2.4); reachable prefilled from parser errors (04B).
 4. User clicks **Shape it** → progress state (work is local; brief)
 5. Result: before/after thumbnails + ✓/✗ checklist per constraint + output location
 6. User opens/saves the compliant file themselves (no auto-upload, ever)
@@ -33,15 +34,22 @@
 |---|---|
 | File missing/corrupt/unsupported format | Stop early; say what was wrong; nothing written |
 | File absurdly large (pixel/byte caps) | Reject with limit explained; no partial decode |
-| Requirements text unparsable / contradictory | Show what could not be understood; ask user to reword; never guess silently |
+| Requirements text unparsable / contradictory | Show what could not be understood; offer **Manual settings** (prefilled with any fields that did parse) or rewording; never guess silently |
 | Constraints impossible (e.g. exact large size under tiny byte cap) | Report which constraint cannot be met; write nothing unverified |
 | Output path already exists | New unique name or explicit user confirmation — never silent overwrite |
 | Transform succeeds but verification fails | Discard output; report mismatch (core bug guardrail) |
+
+## Deferred formats (post-MVP flows, added when promoted)
+
+- **PDF/HEIC/SVG input today:** the existing unsupported-format failure branch (stop early, say why, nothing written).
+- **When promoted (after MVP, intent §6 roadmap):** PDF-output flow reuses Screen 06 success with a PDF artifact; HEIC input joins the loaded-file step; PDF-input compression gets its own flow + failure branches in a spec amendment. Until then no flow may half-handle these formats.
 
 ## Privacy flow rule
 
 At no step does any file content, filename, or metadata leave the device.
 The only text that ever exists outside the transform is the user's own
 requirement text — and in v1 even that never leaves the machine (no AI, no network).
+
+
 
 

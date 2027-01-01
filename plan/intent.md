@@ -36,6 +36,8 @@ UPLOAD_SPEC_SHAPER/            <- workspace root: OUR working files only
     ├── agent.md                  Stage 3 (later)
     ├── evals/                    Stage 4 (later)
     ├── README.md                 public project doc
+    ├── AGENTS.md                 working instructions for any coding agent
+    ├── screen-outline-spec.html  Stage 2.5 visual spec (print-ready, draft)
     ├── src/ …                    code (created in build stage)
     └── build/                    build outputs live here
 ```
@@ -136,7 +138,7 @@ file (original untouched)** plus the proof table; the same outcome/exit-code
 story applies to the CLI (MVP) and the desktop app (Phase 2) — see
 `app-flow.md` for the full journeys and failure branches (unreadable/oversized
 file, unparsable or impossible requirements, output clash, verify-mismatch).
-Parked for `spec.md`, not decided here: crop-vs-pad default, output naming,
+If pasted text cannot be parsed confidently, **Manual settings** (FR-18, spec 2.6) bypasses parsing with user-set values within supported caps - same `Spec`, same verification. Parked-for-spec items below were resolved in Stage 2: crop-vs-pad default, output naming,
 desktop framework (D7).
 
 ## 4. Guiding principles (non-negotiable)
@@ -184,6 +186,9 @@ desktop framework (D7).
 
 - **In (MVP):** FR-01…13 — local file + requirement text in → parsed spec →
   convert/resize/compress-to-target → verified proof table, via CLI, fully offline.
+  Manual-settings mode (user-set format/size/dimensions within supported caps) is the
+  fallback when pasted text can't be parsed confidently — same Spec, desktop Phase 2
+  (CLI equivalent is --spec JSON, MVP).
 - **Phase 2:** desktop app (FR-12) over the same core, after CLI v0.1 ships.
 - **Conditional / stretch:** PDF output/input, HEIC, batch mode (FR-14…17) —
   only with evidence the chosen language's ecosystem supports them (D6/D7).
@@ -192,6 +197,20 @@ desktop framework (D7).
 **Boundary rule:** conditional items need gate evidence + explicit approval to
 enter scope; any scope change updates this file (§6/§7) first, then the
 affected plan/spec/build docs — never code first.
+
+### Deferred formats roadmap (post-MVP — tracked, do not forget)
+
+MVP is image-only (above). The following are **committed roadmap items, not dropped scope**,
+promoted one at a time *after MVP (M4) ships*, each via: demand evidence → dependency/security
+review → `intent.md` D6 update → `spec.md` amendment → evals → implementation.
+
+1. **PDF output** (image → PDF, minimal writer) — first candidate; no parser risk.
+2. **HEIC/HEIF input** — evaluate pure-Rust decoder maturity/security first.
+3. **SVG input** (rasterize) — on demand evidence; renderer dependency review.
+4. **PDF input** (compress existing PDF to target) — largest; parser library evaluation + own safety evals.
+5. **AVIF decode/output, TIFF output** — only on demonstrated portal demand.
+
+Until promoted, every one of these fails loud as unsupported (MVP behavior, spec §2.3/§2.4) — never silently.
 
 ## 7. Decision log
 
@@ -204,7 +223,8 @@ affected plan/spec/build docs — never code first.
 | D5 | CLI core first, desktop second | ✅ Confirmed (direction) |
 | D6 | HEIC / PDF support only if the chosen language's own libraries support it; never promised for MVP | ✅ Confirmed (boundary) |
 | D7 | **Which single language?** Probe complete 2027-01-01 (spec §2.1): Rust image pipeline PASS on this machine; Blood 0.0.28 installs + checks OK but native link blocked (no Windows SDK); GPUI compile also blocked on WinSDK | ✅ **LOCKED: Rust** (rustc/cargo 1.100.1; image 0.25.10 probe-resolved) |
-| D8 | Desktop visuals priority: GPUI > iced > egui *if Rust is chosen* | ✅ GPUI retained Phase-2 target — **conditional on installing Windows SDK before M5** (probe: GPUI build.rs panicked “Failed to find the Windows SDK”) |
+| D9 | **Manual settings fallback** — user sets output format/size/dimensions directly (within supported caps, §2.4), bypassing text parsing; reachable from parser-error state, prefilled with any successfully parsed fields | ✅ Approved 2027-01-01 (spec §2.6) |
+| D8 | Desktop visuals priority: GPUI > iced > egui (Rust chosen, D7) | ✅ GPUI retained Phase-2 target — **conditional on installing Windows SDK before M5** (probe: GPUI build.rs panicked “Failed to find the Windows SDK”) |
 
 > Note: `README.md` currently documents the pure-Blood variant from an earlier
 > stage. It will be rewritten to match the D7 outcome once `spec.md` locks the stack.
@@ -219,9 +239,7 @@ affected plan/spec/build docs — never code first.
 
 ## 8. Risks at intent level (approved Step 1.9 — detail in `spec.md`)
 
-- **Toolchain risk:** the chosen language/framework may fight us on Windows
-  (Blood: experimental; GPUI: pre-1.0 churn). Mitigation: a time-boxed probe
-  *before* committing — a hello-world that decodes+re-encodes an image.
+- **Toolchain risk (now evidenced):** Rust core works on this machine (probe §2.1 PASS); GPUI and Blood-native both blocked by the missing Windows SDK. Mitigation: CLI-first (M4 ships without SDK); install Windows SDK before M5 desktop; GPUI fallback to egui/iced only if it still fails after SDK.
 - **Parser long tail:** exotic portal phrasing may not parse. Mitigation: fail
   loudly, grow fixtures from real failures; revisit AI only with evidence.
 - **Scope creep:** HEIC, PDF, desktop, batch, presets each look "small."
@@ -264,7 +282,7 @@ affected plan/spec/build docs — never code first.
 
 ## 10. Plan-stage next steps (still inside Stage 1)
 
-We complete `intent.md` **section by section**, in order, below (§11).
+Completed 2026-12-31 - retained below as the Stage-1 record. Current stage pointers live in section 9 (Stage 2 complete; Stage 2.5 in review; Stage 3 next).
 Each subsection is drafted → reviewed/corrected by you → only then marked done.
 Nothing in Stage 2+ starts until the §11 gate is fully approved.
 
@@ -311,6 +329,11 @@ Until then: no `spec.md`, no `agent.md`, no evals, no code.
 
 *Status: LOCKED — Stage 1 (Plan) complete 2026-12-31.
 Stage 2 (Design) may now start; design and code follow this intent.*
+
+
+
+
+
 
 
 

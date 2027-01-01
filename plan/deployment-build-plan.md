@@ -10,10 +10,10 @@
 | Aspect | Intent |
 |---|---|
 | Build location | All artifacts under `PROJECT/build/` (workspace rule in intent.md) |
-| Build entry | The chosen language's own toolchain only (e.g. `cargo build` for Rust, `blood build` for Blood) — no shell-script wrappers, no external binaries |
-| Version pinning | Toolchain/compiler **and** key deps pinned exactly (GPUI rev if Rust; Blood version if Blood) — reproducible builds |
+| Build entry | Rust toolchain only (cargo build / check / test) — no shell-script wrappers, no external binaries |
+| Version pinning | `rustc/cargo 1.100.1`; `image 0.25.10` probe-resolved (final Cargo.lock in Stage 3); GPUI `0.3.0` attempted, final rev at M5 after WinSDK — reproducible builds |
 | Artifacts v1 | Single CLI binary (working name `specshape`) — copy-and-run, no installer, no admin rights |
-| Artifacts Phase 2 | Desktop app bundle (GPUI if Rust chosen) alongside the same CLI binary |
+| Artifacts Phase 2 | Desktop app bundle (GPUI; conditional on Windows SDK prerequisite, spec §2.1) alongside the same CLI binary |
 | Platform priority | Windows first (dev machine); macOS/Linux via same codebase as stretch |
 
 ## Release plan (Stage 5, later)
@@ -39,5 +39,10 @@ requirement→compliant-file loop → demo GIF recorded from the shipped binary.
 
 ## Deferred decisions (Stage 5)
 
+- **Deferred formats roadmap (intent §6):** PDF output → HEIC input → SVG → PDF input. Support tracks unsupported-format requests as promotion evidence; each format ships as its own release (own changelog entry, no bundle with unrelated features).
+
 Packaging format per OS · signing · auto-update (default: none) · support SLA/roadmap page
+
+
+
 
