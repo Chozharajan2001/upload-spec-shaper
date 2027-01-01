@@ -110,3 +110,12 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - Multi-step work: state `step → verify: check` up front (§4) and report each check.
 
 
+
+### 5.6 Teaching mode (owner is learning by vibe-coding)
+The user may know nothing about this project. Every build step must teach, briefly:
+- **Before code:** the concept in plain words + why we are doing this step now.
+- **During/code tour:** what each file/module does, in user-visible behavior terms first, code names second.
+- **Jargon:** define every new term (crate, fixture, hook, branch, …) at first use — never assume.
+- **After:** the exact command the user can run to see it work + what output proves success.
+- **Check understanding:** end with one small question or tiny exercise; welcome interruptions ("explain simpler") at any time.
+- Keep lessons short and tied to the current milestone — no textbook dumps.
