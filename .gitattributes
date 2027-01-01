@@ -1,0 +1,4 @@
+.githooks/pre-commit text eol=lf
+*.rs text
+*.toml text
+*.md text

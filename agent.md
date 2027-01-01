@@ -10,10 +10,10 @@
 
 | Item | Pin / choice |
 |---|---|
-| Rust | `1.100.1` via `rust-toolchain.toml` (`channel = "1.100.1"`) |
+| Rust | `1.100.1` (installed stable) via `rust-toolchain.toml` (`channel = "stable-x86_64-pc-windows-gnu"`; bare `1.100.1` resolves to the MSVC toolchain whose linker is absent here, and version+triple is rejected in the file) |
 | Runtime deps | **only** `image = { version = "0.25.10", default-features = false, features = ["jpeg","png","gif","webp","bmp","tiff","pnm"] }` |
 | Error handling | std-only custom error enum(s) in `src/error.rs` — no `anyhow`/`thiserror` |
-| Dev deps | `proptest = "1"` (property tests, Stage 4 suites) — dev-only, never in release binary path |
+| Dev deps | `proptest = "1"` (property tests) + `serde_json = "1"` (fixture harness) — dev-only, never in release binary path |
 | GPUI (M5 only) | `gpui`/`gpui_platform 0.3.0` attempted in probe; final rev pinned at M5 entry **after** Windows SDK install (spec §2.1). Not a dependency before M5. |
 | Lockfile | `Cargo.lock` committed at M1; version bumps only with full eval re-run |
 
@@ -167,5 +167,8 @@ match reality → branch + PR referencing the milestone.## 8. Explicit non-goals
 No code in Stage 3 until this file is approved at the Stage-3 gate · no PDF/HEIC/SVG work
 (deferred roadmap, intent §6) · no GPUI code before the M5 SDK gate · no deploy/release
 automation beyond M4's local artifact (Stage 5/P6) · no `README.md` usage claims until M4 makes them true.
+
+
+
 
 
