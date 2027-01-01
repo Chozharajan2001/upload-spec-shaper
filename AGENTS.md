@@ -94,8 +94,14 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ### 5.4 Workspace & git
 - Everything deliverable lives in `PROJECT/` (this repo): code, docs, `build/` outputs.
 - Workspace-root files (research extracts, scratch tools) are ours, never ship, never commit here.
-- Git repo root is `PROJECT/` (branch `main`). Commit only at approved gates/milestones
-  with messages tracing to the stage/step being completed; don't commit on speculation.
+- Git repo root is `PROJECT/`; remote is GitHub `origin` (public portfolio repo).
+  **Solo-hybrid branching:** milestone/major/risky work goes on `type/short-description`
+  branches (`feat/`, `fix/`, `docs/`, `test/`, `chore/`) with a PR to `main` (summary +
+  verification evidence), squash-merged and branch-deleted after checks. Small fixes/docs
+  may commit directly to `main` (conventional message, hooks green, atomic). `main` is
+  protected against force-push and deletion only — direct small commits stay allowed.
+- Commit only at approved gates/milestones with messages tracing to the stage/step being
+  completed; never commit on speculation, and never with red hooks/tests.
 - Build artifacts go to `PROJECT/build/` and stay git-ignored.
 
 ### 5.5 Verification habit for this project

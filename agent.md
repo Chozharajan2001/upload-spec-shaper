@@ -121,11 +121,11 @@ using §2.2 JSON field names/modes. Numbering is append-only.
 
 ## 7. Git workflow (branching · commits · PRs · push · GitHub)
 
-Solo-friendly trunk workflow — `main` is always merge-only and releasable.
+Solo-friendly trunk workflow — `main` is always releasable and protected from rewrites; solo-hybrid PR use (see 7.3).
 
 ### 7.1 Branches
 
-- `main` — protected (§7.4). Direct commits forbidden (repo bootstrap excepted).
+- `main` — protected against force-push/deletion (§7.4). Small fix/docs commits may land directly (conventional + hooks green); milestone/major/risky work must use a topic branch + PR.
 - Topic branches from `main`: `feat/<slug>`, `fix/<slug>`, `docs/<slug>`, `test/<slug>`, `chore/<slug>`
   (e.g. `feat/m1-parser`, `docs/stage-3-plan-and-agent`). One concern per branch/PR.
 - Delete local + remote branch after squash-merge; pull `main` before next branch.
@@ -138,9 +138,9 @@ Solo-friendly trunk workflow — `main` is always merge-only and releasable.
 - Docs and code commits separate. Message traces to milestone/spec section.
 - No commit with red hooks (fmt/clippy/test, §3); hooks setup is one-time per clone.
 
-### 7.3 Pull requests (every change, even solo)
+### 7.3 Pull requests (milestone/major work; solo-hybrid)
 
-1. `git checkout -b <type>/<slug> main` → commits (§7.2) → `git push -u origin <branch>`.
+0. Small fix/docs only? Direct-to-`main` commit is allowed (§7.1) — hooks green, atomic, conventional message. Anything milestone-sized or risky: continue below.`n1. `git checkout -b <type>/<slug> main` → commits (§7.2) → `git push -u origin <branch>`.
 2. `gh pr create --base main` — title = commit-style summary; body must contain
    **Summary · Spec/milestone refs · Verification** (exact fmt/clippy/test/eval results) **· Risks/rollback**.
 3. Gate PRs (stage-gate docs) additionally need explicit user approval before merge.
@@ -151,10 +151,11 @@ Solo-friendly trunk workflow — `main` is always merge-only and releasable.
 
 - Repo: `Chozharajan2001/upload-spec-shaper` — **public** (portfolio), description set,
   default branch `main`.
-- `main` protection: PR required before merge (0 approvals — solo maintainer merges own
-  PRs after checks), conversation resolution required, force-push + deletion forbidden,
-  admins not enforced. Required status checks are added only when CI exists (Stage 5);
-  until then the local hooks (§3) are the gate and PR bodies must paste their results.
+- `main` protection: force-push + deletion forbidden, admins not enforced. PRs are
+  **convention for milestone/risky work** (solo maintainer merges own PRs after checks;
+  0 approvals), not a hard server gate, so small direct commits stay unblocked.
+  Required status checks are added only when CI exists (Stage 5); until then the local
+  hooks (§3) are the gate and PR bodies must paste their results.
 - Releases (M4+): annotated tag + GitHub Release with `PROJECT/build/` artifacts and
   SHA-256 checksums (P6/Stage 5 owns publication detail).
 
@@ -166,4 +167,5 @@ match reality → branch + PR referencing the milestone.## 8. Explicit non-goals
 No code in Stage 3 until this file is approved at the Stage-3 gate · no PDF/HEIC/SVG work
 (deferred roadmap, intent §6) · no GPUI code before the M5 SDK gate · no deploy/release
 automation beyond M4's local artifact (Stage 5/P6) · no `README.md` usage claims until M4 makes them true.
+
 
