@@ -1,0 +1,8 @@
+{
+  "expect": {
+    "spec": {
+      "format": "gif",
+      "max_bytes": 5242880
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "expect": {
+    "spec": {
+      "width": {
+        "mode": "exact",
+        "value": 300
+      },
+      "height": {
+        "mode": "exact",
+        "value": 300
+      },
+      "dpi": {
+        "mode": "at_least",
+        "value": 600
+      }
+    }
+  }
+}

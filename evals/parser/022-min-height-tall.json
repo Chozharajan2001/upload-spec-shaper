@@ -1,0 +1,10 @@
+{
+  "expect": {
+    "spec": {
+      "height": {
+        "mode": "at_least",
+        "value": 600
+      }
+    }
+  }
+}

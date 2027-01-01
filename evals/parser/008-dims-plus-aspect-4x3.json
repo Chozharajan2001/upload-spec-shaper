@@ -1,0 +1,15 @@
+{
+  "expect": {
+    "spec": {
+      "width": {
+        "mode": "exact",
+        "value": 200
+      },
+      "height": {
+        "mode": "exact",
+        "value": 150
+      },
+      "aspect_ratio": 1.3333333333333333
+    }
+  }
+}

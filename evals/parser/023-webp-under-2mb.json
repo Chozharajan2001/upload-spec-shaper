@@ -1,0 +1,8 @@
+{
+  "expect": {
+    "spec": {
+      "format": "webp",
+      "max_bytes": 2097152
+    }
+  }
+}

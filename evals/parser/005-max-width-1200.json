@@ -1,0 +1,11 @@
+{
+  "expect": {
+    "spec": {
+      "format": "png",
+      "width": {
+        "mode": "at_most",
+        "value": 1200
+      }
+    }
+  }
+}

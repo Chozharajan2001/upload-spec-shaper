@@ -1,0 +1,8 @@
+{
+  "expect": {
+    "spec": {
+      "format": "png",
+      "max_bytes": 512000
+    }
+  }
+}

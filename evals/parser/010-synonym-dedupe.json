@@ -1,0 +1,16 @@
+{
+  "expect": {
+    "spec": {
+      "format": "jpeg",
+      "max_bytes": 102400,
+      "width": {
+        "mode": "exact",
+        "value": 200
+      },
+      "height": {
+        "mode": "exact",
+        "value": 230
+      }
+    }
+  }
+}
