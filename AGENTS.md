@@ -103,3 +103,4 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
   test/eval output, or a demo — never "should work."
 - Multi-step work: state `step → verify: check` up front (§4) and report each check.
 
+
