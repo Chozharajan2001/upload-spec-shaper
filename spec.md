@@ -327,10 +327,11 @@ No final file is written on any verification failure (write step is §2.6, after
 ### CLI (MVP)
 
 ```text
-specshape <INPUT> (--to "<requirements>" | --spec <FILE.json>) [--output <PATH>]
+specshape <INPUT> (--to "<requirements>" | --spec <FILE.json>) [--output <PATH>] [--dry-run]
 ```
 
 - Exactly one of `--to` / `--spec` is required; both or neither → usage error (exit 1).
+- `--dry-run` (G2): after usage → spec parse → input probe, prints the input facts line plus the `Understood rules` preview (shared `verify::spec_rows`) and exits 0 writing nothing. Composes with `--to` or `--spec`; with `--output` or repeated → usage error (exit 1). On normal runs the same preview precedes the proof table on stdout and is preserved on stdout when a post-probe stage fails (error itself stays on stderr).
 - `--spec` JSON is §2.2 schema v1, e.g.
   `{"schema_version":1,"format":"jpeg","max_bytes":102400,"width":{"mode":"exact","value":200},"height":{"mode":"exact","value":230}}`
   (`format` lowercase enum name; unknown fields rejected, `deny_unknown_fields`).
@@ -341,9 +342,15 @@ specshape <INPUT> (--to "<requirements>" | --spec <FILE.json>) [--output <PATH>]
 - **Write rule:** verified candidate bytes go to a temp file in the output
   directory, then rename into place. Any failure removes the temp; no partial final file ever.
 
-Proof table (stdout, rendered from §2.5 `FieldCheck`s):
+Preview (stdout, before shaping — input facts + understood rules), then proof table (rendered from §2.5 `FieldCheck`s):
 
 ```text
+vacation.png · PNG · 1.7 MB · 320x240
+✓ Understood rules
+  Format       JPEG
+  Max size     ≤ 100 KB (102400 bytes)
+  Width        = 200 px
+  Height       = 230 px
 <output-path>  (98.0 KB)
   ✓ Format        JPEG          required: JPEG
   ✓ File size     98.0 KB       required: ≤ 100 KB

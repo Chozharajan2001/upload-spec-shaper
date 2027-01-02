@@ -141,3 +141,17 @@ fn garbage_candidate_is_decode_error() {
     }
     let _ = decode(&gradient_png(4, 4)); // helper sanity: common decode still works
 }
+
+#[test]
+fn spec_rows_render_labels_and_values() {
+    let mut s = Spec::new();
+    s.format = Some(OutputFormat::Jpeg);
+    s.max_bytes = Some(102400);
+    s.width = Some(DimConstraint::Exact(200));
+    s.dpi = Some(DpiConstraint::AtLeast(300));
+    let rows = upload_spec_shaper::verify::spec_rows(&s);
+    assert_eq!(rows[0], ("Format", "JPEG".to_string()));
+    assert!(rows[1].1.contains("102400"), "{:?}", rows[1]);
+    assert_eq!(rows[2], ("Width", "= 200 px".to_string()));
+    assert_eq!(rows[3], ("DPI", "at least 300".to_string()));
+}

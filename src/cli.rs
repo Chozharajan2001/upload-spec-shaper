@@ -9,7 +9,7 @@ use crate::spec::{DimConstraint, DpiConstraint, OutputFormat, Spec};
 use crate::verify::{human_bytes, VerificationReport};
 
 const USAGE: &str =
-    "Usage: specshape <INPUT> (--to \"<requirements>\" | --spec <FILE.json>) [--output <PATH>]\n";
+    "Usage: specshape <INPUT> (--to \"<requirements>\" | --spec <FILE.json>) [--output <PATH>] [--dry-run]\n";
 
 #[derive(Debug)]
 pub struct CliOutcome {
@@ -154,10 +154,45 @@ fn render_checks(report: &VerificationReport) -> String {
     out
 }
 
+fn probe_format_name(format: image::ImageFormat) -> String {
+    match format {
+        image::ImageFormat::Jpeg => "JPEG".to_string(),
+        image::ImageFormat::Png => "PNG".to_string(),
+        image::ImageFormat::WebP => "WebP".to_string(),
+        image::ImageFormat::Gif => "GIF".to_string(),
+        image::ImageFormat::Bmp => "BMP".to_string(),
+        image::ImageFormat::Tiff => "TIFF".to_string(),
+        image::ImageFormat::Pnm => "PNM".to_string(),
+        other => format!("{other:?}"),
+    }
+}
+
+fn render_preview(
+    input_path: &Path,
+    info: &pipeline::ProbeInfo,
+    nbytes: usize,
+    spec: &Spec,
+) -> String {
+    let mut out = format!(
+        "{} \u{00B7} {} \u{00B7} {} \u{00B7} {}\u{00D7}{}\n",
+        input_path.display(),
+        probe_format_name(info.format),
+        human_bytes(nbytes as u64),
+        info.width,
+        info.height
+    );
+    out.push_str("\u{2713} Understood rules\n");
+    for (label, value) in crate::verify::spec_rows(spec) {
+        out.push_str(&format!("  {label:<12} {value}\n"));
+    }
+    out
+}
+
 struct ParsedArgs {
     input: PathBuf,
     source: Source,
     output: Option<PathBuf>,
+    dry_run: bool,
 }
 
 enum Source {
@@ -170,6 +205,7 @@ fn parse_args(args: &[String]) -> Result<ParsedArgs, CliOutcome> {
     let mut to: Option<String> = None;
     let mut spec_file: Option<PathBuf> = None;
     let mut output: Option<PathBuf> = None;
+    let mut dry_run = false;
     let mut i = 0;
     while i < args.len() {
         let arg = &args[i];
@@ -215,6 +251,15 @@ fn parse_args(args: &[String]) -> Result<ParsedArgs, CliOutcome> {
                 }
                 spec_file = Some(PathBuf::from(v));
             }
+            "--dry-run" => {
+                if inline_val.is_some() {
+                    return Err(usage_err("--dry-run takes no value"));
+                }
+                if dry_run {
+                    return Err(usage_err("--dry-run given more than once"));
+                }
+                dry_run = true;
+            }
             "--output" => {
                 let v = take_value("--output")?;
                 if output.is_some() {
@@ -248,10 +293,14 @@ fn parse_args(args: &[String]) -> Result<ParsedArgs, CliOutcome> {
             return Err(usage_err("give exactly one of --to or --spec"));
         }
     };
+    if dry_run && output.is_some() {
+        return Err(usage_err("--output cannot be used with --dry-run"));
+    }
     Ok(ParsedArgs {
         input,
         source,
         output,
+        dry_run,
     })
 }
 
@@ -321,18 +370,36 @@ pub fn run_args(args: Vec<String>) -> CliOutcome {
         }
     };
 
+    let info = match pipeline::probe(&input_bytes) {
+        Ok(i) => i,
+        Err(e) => return fail(e),
+    };
+    let preview = render_preview(input_path, &info, input_bytes.len(), &spec);
+    if parsed.dry_run {
+        return CliOutcome {
+            code: 0,
+            stdout: format!("{preview}Dry run \u{2014} no file written.\n"),
+            stderr: String::new(),
+        };
+    }
+    let fail_after_preview = |e: Error| CliOutcome {
+        code: exit_code(&e),
+        stdout: preview.clone(),
+        stderr: format!("error: {}: {}\n", e.kind_name(), e),
+    };
+
     // Explicit-output preflight before expensive work (spec §2.6/§2.7).
     let explicit_final: Option<PathBuf> = match &parsed.output {
         Some(p) => match output::plan_explicit(input_path, p) {
             Ok(f) => Some(f),
-            Err(e) => return fail(e),
+            Err(e) => return fail_after_preview(e),
         },
         None => None,
     };
 
     let candidate = match pipeline::transform(&input_bytes, &spec) {
         Ok(c) => c,
-        Err(e) => return fail(e),
+        Err(e) => return fail_after_preview(e),
     };
     let report = match crate::verify::verify(&candidate.bytes, &spec, candidate.format) {
         Ok(r) => r,
@@ -340,7 +407,7 @@ pub fn run_args(args: Vec<String>) -> CliOutcome {
             if let Error::Verification(VerificationError::Mismatch(report)) = &e {
                 return CliOutcome {
                     code: 4,
-                    stdout: String::new(),
+                    stdout: preview.clone(),
                     stderr: format!(
                         "error: {}: {}
 {}",
@@ -350,7 +417,7 @@ pub fn run_args(args: Vec<String>) -> CliOutcome {
                     ),
                 };
             }
-            return fail(e);
+            return fail_after_preview(e);
         }
     };
 
@@ -358,17 +425,18 @@ pub fn run_args(args: Vec<String>) -> CliOutcome {
         Some(p) => p,
         None => match output::plan_default(input_path, candidate.format) {
             Ok(p) => p,
-            Err(e) => return fail(e),
+            Err(e) => return fail_after_preview(e),
         },
     };
     if let Err(e) = output::write_atomic(&final_path, &candidate.bytes) {
-        return fail(e);
+        return fail_after_preview(e);
     }
 
     CliOutcome {
         code: 0,
         stdout: format!(
-            "{} ({})\n{}",
+            "{}{} ({})\n{}",
+            preview,
             final_path.display(),
             human_bytes(candidate.bytes.len() as u64),
             render_checks(&report)
