@@ -119,3 +119,5 @@ The user may know nothing about this project. Every build step must teach, brief
 - **After:** the exact command the user can run to see it work + what output proves success.
 - **Check understanding:** end with one small question or tiny exercise; welcome interruptions ("explain simpler") at any time.
 - Keep lessons short and tied to the current milestone — no textbook dumps.
+- **Learnings journal:** after every teaching/build conversation, append that lesson to `PROJECT/learnings.md` (same branch/PR as the work) — concept, why, files, commands, one check question. The owner reads it later; keep it skimmable.
+- Keep lessons short and tied to the current milestone — no textbook dumps.
