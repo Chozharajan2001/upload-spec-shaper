@@ -77,11 +77,60 @@ impl fmt::Display for PipelineError {
     }
 }
 
+/// §2.5 verification errors.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VerificationError {
+    Decode,
+    Mismatch(crate::verify::VerificationReport),
+}
+
+impl fmt::Display for VerificationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Decode => write!(
+                f,
+                "output failed verification: candidate is not a readable image"
+            ),
+            Self::Mismatch(report) => {
+                let failed: Vec<&str> = report
+                    .checks
+                    .iter()
+                    .filter(|c| !c.passed)
+                    .map(|c| c.field)
+                    .collect();
+                write!(f, "output failed verification: {}", failed.join(", "))
+            }
+        }
+    }
+}
+
+/// §2.6 output/write errors.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OutputError {
+    OutputExists(std::path::PathBuf),
+    OutputUnwritable(String),
+    OutputIsInput,
+    WriteFailed(String),
+}
+
+impl fmt::Display for OutputError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::OutputExists(p) => write!(f, "output already exists: {}", p.display()),
+            Self::OutputUnwritable(m) => write!(f, "output location is not writable: {m}"),
+            Self::OutputIsInput => write!(f, "output path is the input file"),
+            Self::WriteFailed(m) => write!(f, "could not write output: {m}"),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {
     Parse(ParseError),
     Validation(ValidationError),
     Pipeline(PipelineError),
+    Verification(VerificationError),
+    Output(OutputError),
 }
 
 impl Error {
@@ -107,6 +156,11 @@ impl Error {
             Self::Pipeline(PipelineError::InvalidInput(_)) => "InvalidInput",
             Self::Pipeline(PipelineError::ImpossibleConstraint) => "ImpossibleConstraint",
             Self::Pipeline(PipelineError::EncodeFailed) => "EncodeFailed",
+            Self::Verification(_) => "VerificationFailed",
+            Self::Output(OutputError::OutputExists(_)) => "OutputExists",
+            Self::Output(OutputError::OutputUnwritable(_)) => "OutputUnwritable",
+            Self::Output(OutputError::OutputIsInput) => "OutputIsInput",
+            Self::Output(OutputError::WriteFailed(_)) => "WriteFailed",
         }
     }
 }
@@ -117,6 +171,8 @@ impl fmt::Display for Error {
             Self::Parse(e) => write!(f, "{e}"),
             Self::Validation(e) => write!(f, "{e}"),
             Self::Pipeline(e) => write!(f, "{e}"),
+            Self::Verification(e) => write!(f, "{e}"),
+            Self::Output(e) => write!(f, "{e}"),
         }
     }
 }
@@ -138,5 +194,17 @@ impl From<PipelineError> for Error {
 impl From<ValidationError> for Error {
     fn from(e: ValidationError) -> Self {
         Self::Validation(e)
+    }
+}
+
+impl From<VerificationError> for Error {
+    fn from(e: VerificationError) -> Self {
+        Self::Verification(e)
+    }
+}
+
+impl From<OutputError> for Error {
+    fn from(e: OutputError) -> Self {
+        Self::Output(e)
     }
 }
