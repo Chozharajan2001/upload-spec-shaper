@@ -5,6 +5,11 @@
 > first, then read the lesson for the milestone you're curious about.
 > Last updated: 2027-01-02 · Current milestone: M1 built (PR #2 open) · Next: M2 pipeline
 
+**Working agreement (2027-01-02):** We build fast in chat. Every build/conversation also maintains
+(1) this journal — the matching lesson appended on the same branch/PR; and (2) Git properly —
+branch per milestone, small conventional commits with hooks green, push, PR to `main`.
+The owner reads lessons later at their own pace; chat itself stays quick and focused on building.
+
 ## Index
 
 | Lesson | Topic | Status |
