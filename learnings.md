@@ -3,7 +3,7 @@
 > **How to use:** I keep developing fast in chat; you read this later to actually learn.
 > Updated **every conversation/build step** (rule: AGENTS.md §5.6). Skim the headings
 > first, then read the lesson for the milestone you're curious about.
-> Last updated: 2027-01-02 · Current milestone: M2 built (PR pending) · Next: M3 verify+CLI
+> Last updated: 2027-01-02 · Current milestone: M3 built (PR pending) · Next: M4 ship CLI v0.1
 
 **Working agreement (2027-01-02):** We build fast in chat. Every build/conversation also maintains
 (1) this journal — the matching lesson appended on the same branch/PR; and (2) Git properly —
@@ -16,7 +16,7 @@ The owner reads lessons later at their own pace; chat itself stays quick and foc
 |---|---|---|
 | 0 | Whole project from zero: problem, flow, words, tech-and-why, planning stages | ✅ 2027-01-02 |
 | M2 | How resizing, cropping and compression-to-exact-size actually work | ✅ 2027-01-02 |
-| M3 | Verification, proof tables, exit codes, writing files safely | ⏳ |
+| M3 | Verification, proof tables, exit codes, writing files safely | ✅ 2027-01-02 |
 | M4 | Shipping: release builds, demo GIF, checksums | ⏳ |
 | M5 | Desktop window (GPUI): events, state, manual mode UI | ⏳ |
 | M6 | PDF/HEIC promotions (deferred formats) | ⏳ |
@@ -139,6 +139,48 @@ cargo test                        # full suite: 44 tests
 ### Check your understanding
 Source is 400×200. Rule: *width exactly 100, height at most 100* (no aspect given).
 What are the output dimensions — and which case in the solver table decides it?
+
+
+## Lesson M3 — Verification, proof table, exit codes, safe writing (2027-01-02)
+
+### The concept in one breath
+M2 produces a *candidate* photo. M3 is the quality gate + the usable command:
+**verify independently** (re-open the candidate bytes and check every rule fresh),
+then **write atomically** (temp file, then rename — a crash never leaves half a file),
+and report the outcome two ways at once: a human proof table on stdout and a
+machine exit code (0 ok · 1 usage · 2 input/output · 3 requirement impossible · 4 verification/internal).
+
+### Five ideas worth remembering
+1. **Independence is the point.** Verification receives only bytes + Spec + expected
+   format — never the pipeline's own claimed dimensions. A checker that trusts the
+   worker proves nothing; ours caught mismatches in tests by design.
+2. **Exit codes are an API.** Scripts (and future GUI) branch on 0/1/2/3/4, not on
+   parsing English sentences. Error *kinds* (`UnparsedClause`, `ImpossibleConstraint`…)
+   are the stable vocabulary; wording can improve without breaking callers.
+3. **Preflight before expensive work.** Output-exists / output-is-input / unwritable-dir
+   are checked *before* transforming, so failures are instant and originals stay untouched.
+4. **Temp-then-rename = atomic delivery.** Readers either see the old state or the complete
+   new file — never half of it. Default naming suffixes (`_1`, `_2`) instead of overwriting.
+5. **Testable CLI shape.** `run_args(...) -> CliOutcome{code, stdout, stderr}` lets tests
+   drive the exact user flow in-process (temp dirs, exit codes, proof snapshots) with no shell.
+
+### Files (M3)
+- `src/verify.rs` — sniff vs expected, byte/dimension/aspect(≤1%)/DPI readback, full report, no retry
+- `src/output.rs` — naming/preflight + temp-then-rename write
+- `src/cli.rs` — args, `--to`/`--spec` (serde JSON), precedence, proof rendering, exit map
+- `src/error.rs` — `VerificationError` + `OutputError` joined the shared error enum
+
+### Try it
+```text
+cargo run -- photo.png --to "JPEG under 100KB 200x230px"  # now real: writes photo_compliant.jpg + proof table
+cargo test --test cli_contract                             # 10 end-to-end cases
+cargo test                                                 # full suite: 67 tests
+```
+
+### Check your understanding
+The pipeline returns a candidate that is 102,401 bytes but the Spec says ≤102,400.
+Which exit code should the CLI return, and does any output file get written? Why is
+"try compressing again" *not* the verifier's job?
 
 *Append new lessons below as milestones complete. Keep each lesson skimmable:
 concept → why → files → commands → one check question (AGENTS.md §5.6).*
