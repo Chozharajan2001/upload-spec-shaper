@@ -11,6 +11,7 @@ name = "specshape"
 path = "src/main.rs"
 
 [dependencies]
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff", "pnm"] }
 
 [dev-dependencies]
 proptest = "1"
