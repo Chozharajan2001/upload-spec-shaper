@@ -53,10 +53,35 @@ impl fmt::Display for ParseError {
     }
 }
 
+/// §2.4 pipeline errors.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PipelineError {
+    InputTooLarge,
+    UnsupportedInputFormat(String),
+    InvalidInput(String),
+    ImpossibleConstraint,
+    EncodeFailed,
+}
+
+impl fmt::Display for PipelineError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InputTooLarge => write!(f, "input exceeds supported size limits"),
+            Self::UnsupportedInputFormat(fmt) => write!(f, "unsupported input format: {fmt}"),
+            Self::InvalidInput(m) => write!(f, "invalid input: {m}"),
+            Self::ImpossibleConstraint => {
+                write!(f, "constraints cannot be satisfied simultaneously")
+            }
+            Self::EncodeFailed => write!(f, "encoding failed"),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {
     Parse(ParseError),
     Validation(ValidationError),
+    Pipeline(PipelineError),
 }
 
 impl Error {
@@ -77,6 +102,11 @@ impl Error {
             Self::Validation(ValidationError::NonPositiveAspect) => "NonPositiveAspect",
             Self::Validation(ValidationError::UnitOverflow) => "UnitOverflow",
             Self::Validation(ValidationError::DimensionOverflow) => "DimensionOverflow",
+            Self::Pipeline(PipelineError::InputTooLarge) => "InputTooLarge",
+            Self::Pipeline(PipelineError::UnsupportedInputFormat(_)) => "UnsupportedInputFormat",
+            Self::Pipeline(PipelineError::InvalidInput(_)) => "InvalidInput",
+            Self::Pipeline(PipelineError::ImpossibleConstraint) => "ImpossibleConstraint",
+            Self::Pipeline(PipelineError::EncodeFailed) => "EncodeFailed",
         }
     }
 }
@@ -86,6 +116,7 @@ impl fmt::Display for Error {
         match self {
             Self::Parse(e) => write!(f, "{e}"),
             Self::Validation(e) => write!(f, "{e}"),
+            Self::Pipeline(e) => write!(f, "{e}"),
         }
     }
 }
@@ -95,6 +126,12 @@ impl std::error::Error for Error {}
 impl From<ParseError> for Error {
     fn from(e: ParseError) -> Self {
         Self::Parse(e)
+    }
+}
+
+impl From<PipelineError> for Error {
+    fn from(e: PipelineError) -> Self {
+        Self::Pipeline(e)
     }
 }
 

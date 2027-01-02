@@ -255,9 +255,9 @@ Rounding: nearest integer, minimum 1; Exact sides are exact by construction (`re
 Target format = spec `format`, else input format. No `max_bytes` → single
 encode at default quality **90** (lossy) / encoder defaults (lossless).
 
-- **Lossy (JPEG/WebP):** binary-search the greatest quality in `1..=100` whose
+- **Lossy (JPEG only):** binary-search the greatest quality in `1..=100` whose
   bytes ≤ `max_bytes` (~7 encodes). Monotonicity is *not* trusted — §2.5 verifies the chosen candidate.
-- **Lossless (PNG/BMP/GIF):** encode once; quality search does not apply.
+- **Lossless (PNG/BMP/GIF/WebP):** encode once; quality search does not apply. (WebP via `image` 0.25.10 is lossless-only — probe-verified API — so it sits in this class, not lossy.)
 - **Still over limit:** if any Exact side locks the canvas → `ImpossibleConstraint`.
   Otherwise scale longest edge ×0.9 (round, ≥1px) and retry — ≤20 steps, ≤32 encodes overall.
 - Termination is structural: counters above; loop cannot run unbounded.
@@ -265,7 +265,7 @@ encode at default quality **90** (lossy) / encoder defaults (lossless).
 ### DPI
 
 Pixels never change for DPI. When `dpi` is present, set density on explicit
-encoders: JPEG JFIF density, PNG pHYs. WebP/BMP/GIF encoders have no standard
+encoders: JPEG JFIF density via `set_pixel_density`; PNG pHYs spliced post-encode (crate encoder writes no density). WebP/BMP/GIF encoders have no standard
 density field here → `dpi` with those targets = `UnsupportedRequirement`
 (fail loud at pipeline stage; §2.5 verifies written density where present).
 
@@ -457,6 +457,7 @@ Lifecycle flips at this gate: P1–P4 (`project-requirements`, `technical-requir
 `app-flow`, `ui-ux-design`) → **Completed in Stage 2**. P5 completes Stage 3,
 P6 completes Stage 5 (unchanged). Intent §9 Stage-2 row → Complete.
 **Next:** Stage 3 — `agent.md` build instructions.
+
 
 
 

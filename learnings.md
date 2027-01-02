@@ -3,7 +3,7 @@
 > **How to use:** I keep developing fast in chat; you read this later to actually learn.
 > Updated **every conversation/build step** (rule: AGENTS.md §5.6). Skim the headings
 > first, then read the lesson for the milestone you're curious about.
-> Last updated: 2027-01-02 · Current milestone: M1 built (PR #2 open) · Next: M2 pipeline
+> Last updated: 2027-01-02 · Current milestone: M2 built (PR pending) · Next: M3 verify+CLI
 
 **Working agreement (2027-01-02):** We build fast in chat. Every build/conversation also maintains
 (1) this journal — the matching lesson appended on the same branch/PR; and (2) Git properly —
@@ -15,7 +15,7 @@ The owner reads lessons later at their own pace; chat itself stays quick and foc
 | Lesson | Topic | Status |
 |---|---|---|
 | 0 | Whole project from zero: problem, flow, words, tech-and-why, planning stages | ✅ 2027-01-02 |
-| M2 | How resizing, cropping and compression-to-exact-size actually work | ⏳ after M1 merge |
+| M2 | How resizing, cropping and compression-to-exact-size actually work | ✅ 2027-01-02 |
 | M3 | Verification, proof tables, exit codes, writing files safely | ⏳ |
 | M4 | Shipping: release builds, demo GIF, checksums | ⏳ |
 | M5 | Desktop window (GPUI): events, state, manual mode UI | ⏳ |
@@ -94,6 +94,51 @@ Portal says *"JPG, max 50KB, 100x100"* — what 3 values land in the `Spec`?
 (format · max_bytes = ? · width/height = ?) — answer in chat next time, or skim M1 code:
 `src/spec.rs` (checklist), `src/parse.rs` (translator), `evals/parser/` (exam papers).
 
----
+
+## Lesson M2 — Pipeline: decoding, sizing, compressing (2027-01-02)
+
+### The concept in one breath
+The pipeline takes raw file bytes + a `Spec` checklist and returns *candidate* bytes:
+sniff the real format → enforce safety caps → decode → fix phone-photo orientation →
+strip private metadata → crop/scale to target dimensions → encode, searching quality
+until the byte limit fits. It writes **no file** — verification (M3) guards delivery.
+
+### Five ideas worth remembering
+1. **Caps before decode.** A hostile 1GB "image" header must be rejected from its
+   header (64 MiB / 60 MP / 30,000px) before allocating pixels — safety first.
+2. **Crop vs scale are different operations.** Scale changes size; crop cuts edges.
+   Exact 200×230 from 400×200 = center-crop to squares-ish aspect, *then* scale.
+   Max-only constraints = scale down only, aspect preserved. AtLeast = scale up allowed.
+3. **Compression search.** JPEG: binary-search quality 1–100 for the best fit under
+   the byte limit (~7 tries). Lossless formats (PNG/BMP/GIF/WebP in our crate version!):
+   encode once; if too big, shrink dimensions ×0.9 and retry — unless dimensions are
+   Exact, then honest failure (`ImpossibleConstraint`), never a wrong-size file.
+4. **Metadata is stripped, DPI is re-applied.** GPS/EXIF from your photo never reaches
+   output; requested DPI is written fresh (JPEG JFIF density, PNG pHYs chunk we splice in).
+5. **Orientation lives in metadata.** Phone photos often store pixels sideways + an
+   EXIF flag saying "rotate me" — the pipeline applies it before measuring anything.
+
+### Files (M2)
+- `src/pipeline.rs` — caps, sniff, decode+orient, dimension solver, encode search, PNG pHYs splice (with CRC32)
+- `src/error.rs` — new `PipelineError` kinds (part of the shared error enum)
+- `tests/common/` + `pipeline_formats` / `pipeline_dims` / `byte_target` — synthetic-image exam papers
+
+### Debugging story (real, from this build)
+Three bugs taught the lesson: a solver floor initialized at 1.0 made *every* downscale
+"impossible"; my JFIF test read density at the wrong byte offset (version bytes ≠ density);
+and PDF bytes needed an explicit sniff branch. Each was caught by a failing test first —
+that's the test-first loop working as intended.
+
+### Try it
+```text
+cargo test --test pipeline_dims   # 7 dimension-solve cases
+cargo test --test byte_target     # 5 compression cases
+cargo test                        # full suite: 44 tests
+```
+
+### Check your understanding
+Source is 400×200. Rule: *width exactly 100, height at most 100* (no aspect given).
+What are the output dimensions — and which case in the solver table decides it?
+
 *Append new lessons below as milestones complete. Keep each lesson skimmable:
 concept → why → files → commands → one check question (AGENTS.md §5.6).*
