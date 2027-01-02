@@ -1,0 +1,10 @@
+{
+  "expect": {
+    "spec": {
+      "width": {
+        "mode": "exact",
+        "value": 800
+      }
+    }
+  }
+}

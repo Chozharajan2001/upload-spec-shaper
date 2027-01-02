@@ -1,0 +1,1 @@
+JPEG under 200KB, 1000x1000, minimum 300 DPI
