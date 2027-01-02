@@ -365,6 +365,10 @@ impl Scanner {
     }
 
     fn run(&mut self) -> Result<Spec, Error> {
+        self.run_inner()
+    }
+
+    fn run_inner(&mut self) -> Result<Spec, Error> {
         let unsupported_units = [
             "inch",
             "inches",
@@ -589,6 +593,17 @@ pub fn parse(text: &str) -> Result<Spec, Error> {
     Scanner::new(tokens).run()
 }
 
+/// Like [`parse`], but also returns the fields understood before any error.
+/// The desktop manual-settings prefill uses this (spec section 2.6 manual mode);
+/// the returned spec may be invalid when the error is `Some`.
+pub fn parse_partial(text: &str) -> (Spec, Option<Error>) {
+    let normalized = normalize(text);
+    let tokens = tokenize(&normalized);
+    let mut scanner = Scanner::new(tokens);
+    let result = scanner.run_inner();
+    (scanner.spec.clone(), result.err())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -600,6 +615,22 @@ mod tests {
         assert_eq!(s.max_bytes, Some(102400));
         assert_eq!(s.width, Some(DimConstraint::Exact(200)));
         assert_eq!(s.height, Some(DimConstraint::Exact(230)));
+    }
+
+    #[test]
+    fn partial_keeps_parsed_fields_on_error() {
+        let (spec, err) = parse_partial("JPEG, under 100KB, blurple 42");
+        assert!(err.is_some());
+        assert_eq!(spec.format, Some(OutputFormat::Jpeg));
+        assert_eq!(spec.max_bytes, Some(102400));
+    }
+
+    #[test]
+    fn partial_matches_parse_on_success() {
+        let (spec, err) = parse_partial("JPEG, under 100KB, 200x230 pixels");
+        assert!(err.is_none());
+        assert_eq!(spec.width, Some(DimConstraint::Exact(200)));
+        assert_eq!(spec.height, Some(DimConstraint::Exact(230)));
     }
 
     #[test]

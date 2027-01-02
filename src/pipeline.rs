@@ -290,8 +290,17 @@ fn encode_once(
 
 /// Transform input bytes per `spec` into candidate bytes (spec §2.4).
 /// Writes no file; verification (M3) gates any final output.
-pub fn transform(input: &[u8], spec: &Spec) -> Result<Candidate, Error> {
-    spec.validate()?;
+/// Sniffed input facts (format + dimensions), after the section 2.4 caps gate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProbeInfo {
+    pub format: ImageFormat,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Sniff and caps-check input bytes without decoding pixels.
+/// Used by the desktop shell to show original facts before shaping.
+pub fn probe(input: &[u8]) -> Result<ProbeInfo, Error> {
     if input.len() as u64 > MAX_INPUT_BYTES {
         return Err(PipelineError::InputTooLarge.into());
     }
@@ -307,12 +316,24 @@ pub fn transform(input: &[u8], spec: &Spec) -> Result<Candidate, Error> {
     if !enabled_decode(sniffed) {
         return Err(PipelineError::UnsupportedInputFormat(format!("{sniffed:?}")).into());
     }
-    let (w0, h0) = ImageReader::new(Cursor::new(input))
+    let (w, h) = ImageReader::new(Cursor::new(input))
         .with_guessed_format()
         .map_err(|_| PipelineError::InvalidInput("unrecognized image data".into()))?
         .into_dimensions()
         .map_err(|_| PipelineError::InvalidInput("could not read dimensions".into()))?;
-    check_caps(input.len(), w0, h0)?;
+    check_caps(input.len(), w, h)?;
+    Ok(ProbeInfo {
+        format: sniffed,
+        width: w,
+        height: h,
+    })
+}
+
+pub fn transform(input: &[u8], spec: &Spec) -> Result<Candidate, Error> {
+    spec.validate()?;
+    let info = probe(input)?;
+    let (w0, h0) = (info.width, info.height);
+    let sniffed = info.format;
 
     let resolved = match spec.format {
         Some(f) => f,
@@ -459,6 +480,29 @@ mod tests {
         );
         assert_eq!(
             check_caps(1024, 0, 100).unwrap_err().kind_name(),
+            "InvalidInput"
+        );
+    }
+
+    #[test]
+    fn probe_sniffs_png_without_decoding() {
+        let img = DynamicImage::new_rgb8(4, 3);
+        let mut bytes = Vec::new();
+        img.write_to(&mut Cursor::new(&mut bytes), ImageFormat::Png)
+            .unwrap();
+        let info = probe(&bytes).unwrap();
+        assert_eq!(info.format, ImageFormat::Png);
+        assert_eq!((info.width, info.height), (4, 3));
+    }
+
+    #[test]
+    fn probe_rejects_pdf_and_garbage() {
+        assert_eq!(
+            probe(b"%PDF-1.7 junk").unwrap_err().kind_name(),
+            "UnsupportedInputFormat"
+        );
+        assert_eq!(
+            probe(b"not an image").unwrap_err().kind_name(),
             "InvalidInput"
         );
     }
