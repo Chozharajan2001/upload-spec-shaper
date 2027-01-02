@@ -31,6 +31,46 @@ pub fn human_bytes(n: u64) -> String {
     }
 }
 
+/// Plain label/value rows describing a `Spec` — the "Understood rules" rendering
+/// shared by the desktop shell and the CLI preview (one source, no copies).
+pub fn spec_rows(spec: &Spec) -> Vec<(&'static str, String)> {
+    let mut rows = Vec::new();
+    if let Some(f) = spec.format {
+        rows.push(("Format", f.canonical_name().to_uppercase()));
+    }
+    if let Some(n) = spec.max_bytes {
+        rows.push((
+            "Max size",
+            format!("\u{2264} {} ({n} bytes)", human_bytes(n)),
+        ));
+    }
+    if let Some(w) = spec.width {
+        rows.push(("Width", dim_row_words(w)));
+    }
+    if let Some(h) = spec.height {
+        rows.push(("Height", dim_row_words(h)));
+    }
+    if let Some(a) = spec.aspect_ratio {
+        rows.push(("Aspect ratio", format!("{a:.4}")));
+    }
+    if let Some(d) = spec.dpi {
+        let word = match d {
+            DpiConstraint::AtLeast(_) => "at least",
+            DpiConstraint::Exact(_) => "exactly",
+        };
+        rows.push(("DPI", format!("{word} {}", d.value())));
+    }
+    rows
+}
+
+fn dim_row_words(c: DimConstraint) -> String {
+    match c {
+        DimConstraint::Exact(v) => format!("= {v} px"),
+        DimConstraint::AtMost(v) => format!("\u{2264} {v} px"),
+        DimConstraint::AtLeast(v) => format!("\u{2265} {v} px"),
+    }
+}
+
 fn sniff_display(bytes: &[u8]) -> Option<(image::ImageFormat, String)> {
     let reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()

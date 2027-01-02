@@ -294,43 +294,6 @@ fn file_label(path: &Path) -> String {
         .unwrap_or_else(|| path.display().to_string())
 }
 
-fn spec_rows(spec: &Spec) -> Vec<String> {
-    let mut rows = Vec::new();
-    if let Some(f) = spec.format {
-        rows.push(format!("Format -- {}", f.canonical_name().to_uppercase()));
-    }
-    if let Some(n) = spec.max_bytes {
-        rows.push(format!(
-            "Max size -- at most {} ({n} bytes)",
-            verify::human_bytes(n)
-        ));
-    }
-    if let Some(w) = spec.width {
-        rows.push(format!("Width -- {} px", dim_words(w)));
-    }
-    if let Some(h) = spec.height {
-        rows.push(format!("Height -- {} px", dim_words(h)));
-    }
-    if let Some(a) = spec.aspect_ratio {
-        rows.push(format!("Aspect ratio -- {a:.4}"));
-    }
-    if let Some(d) = spec.dpi {
-        let word = match d {
-            DpiConstraint::AtLeast(_) => "at least",
-            DpiConstraint::Exact(_) => "exactly",
-        };
-        rows.push(format!("DPI -- {word} {}", d.value()));
-    }
-    rows
-}
-
-fn dim_words(c: DimConstraint) -> String {
-    match c {
-        DimConstraint::Exact(v) => format!("exactly {v}"),
-        DimConstraint::AtMost(v) => format!("at most {v}"),
-        DimConstraint::AtLeast(v) => format!("at least {v}"),
-    }
-}
 type StrSelect = SelectState<SearchableVec<&'static str>>;
 
 fn fmt_num(v: f64) -> String {
@@ -587,7 +550,10 @@ impl AppView {
     fn rules_summary(&self, cx: &App) -> String {
         match self.current_spec(cx) {
             Ok(spec) => {
-                let rows = spec_rows(&spec);
+                let rows: Vec<String> = verify::spec_rows(&spec)
+                    .into_iter()
+                    .map(|(label, value)| format!("{label}: {value}"))
+                    .collect();
                 if rows.is_empty() {
                     "No rules yet".into()
                 } else {
@@ -758,11 +724,13 @@ impl AppView {
         self.drag_over = false;
     }
 }
-use gpui::prelude::FluentBuilder;
 use gpui::{AnyElement, DragMoveEvent, QuitMode, TaskExt};
+use gpui_component::Sizable;
 
 const GREEN: u32 = 0x16a34a;
 const RED: u32 = 0xdc2626;
+const BP_STACK: f32 = 780.0;
+const BP_PHONE: f32 = 480.0;
 
 impl AppView {
     fn back_to_editing(&mut self, cx: &mut Context<Self>) {
@@ -784,42 +752,30 @@ impl AppView {
         }
     }
 
-    fn header(&self, cx: &App) -> AnyElement {
-        let muted = cx.theme().colors.muted_foreground;
+    fn section_label(&self, cx: &App, text: &str) -> AnyElement {
         div()
-            .w_full()
-            .flex()
-            .justify_between()
-            .items_center()
-            .child(
-                div()
-                    .text_xl()
-                    .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .child("Upload Spec Shaper"),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(muted)
-                    .child("Everything stays on this device"),
-            )
+            .text_xs()
+            .font_weight(gpui::FontWeight::SEMIBOLD)
+            .text_color(cx.theme().colors.muted_foreground)
+            .child(text.to_uppercase())
             .into_any_element()
     }
 
-    fn dropzone(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn dropzone(&self, cx: &mut Context<Self>, phone: bool) -> AnyElement {
         let border_c = cx.theme().colors.border;
         let accent = cx.theme().colors.accent;
         let muted = cx.theme().colors.muted_foreground;
         let mut dz = div()
             .w_full()
-            .rounded(px(12.))
-            .border_2()
+            .rounded(px(8.))
+            .border_1()
+            .border_dashed()
             .border_color(border_c)
-            .p(px(20.))
+            .p(px(18.))
             .flex()
             .flex_col()
             .items_center()
-            .gap(px(10.))
+            .gap(px(6.))
             .on_drop(cx.listener(|this, paths: &ExternalPaths, _w, cx| {
                 if let Some(p) = paths.paths().first().cloned() {
                     this.apply_loaded(p, cx);
@@ -842,7 +798,7 @@ impl AppView {
             .on_mouse_down(
                 gpui::MouseButton::Left,
                 cx.listener(|this, _ev: &gpui::MouseDownEvent, _w, cx| {
-                    if matches!(this.phase, Phase::Editing) {
+                    if matches!(this.phase, Phase::Editing) && this.input_file.is_none() {
                         this.pick_file(cx);
                     }
                 }),
@@ -852,134 +808,290 @@ impl AppView {
         }
         match &self.input_file {
             Some(info) => {
-                dz = dz
-                    .child(
-                        img(info.path.clone())
-                            .w(px(220.))
-                            .h(px(150.))
-                            .object_fit(gpui::ObjectFit::Contain),
-                    )
-                    .child(div().text_sm().child(file_label(&info.path)))
-                    .child(div().text_sm().text_color(muted).child(format!(
-                        "{} · {} · {}x{}",
-                        info.format_name,
-                        verify::human_bytes(info.bytes),
-                        info.width,
-                        info.height
-                    )))
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(muted)
-                            .child("Metadata (EXIF) is stripped from the output"),
-                    );
+                let img_el = img(info.path.clone())
+                    .h(px(if phone { 150. } else { 180. }))
+                    .object_fit(gpui::ObjectFit::Contain);
+                let img_el = if phone {
+                    img_el.w_full()
+                } else {
+                    img_el.w(px(252.))
+                };
+                dz = dz.p(px(8.)).child(img_el).child(
+                    div()
+                        .text_sm()
+                        .font_weight(gpui::FontWeight::MEDIUM)
+                        .child(file_label(&info.path)),
+                );
             }
             None => {
                 dz = dz
                     .child(
                         div()
-                            .text_base()
-                            .child("Drop your photo here, or click to choose it"),
+                            .text_sm()
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child("Drop a photo here"),
                     )
                     .child(
                         div()
-                            .text_sm()
+                            .text_xs()
                             .text_color(muted)
-                            .child("JPG · PNG · WebP · GIF · BMP · TIFF"),
+                            .child("or click to choose \u{00B7} JPG \u{00B7} PNG \u{00B7} WebP \u{00B7} GIF \u{00B7} BMP \u{00B7} TIFF"),
                     );
             }
         }
         dz.into_any_element()
     }
 
-    fn paste_body(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn sidebar(&self, cx: &mut Context<Self>, phone: bool) -> AnyElement {
+        let muted = cx.theme().colors.muted_foreground;
+        let border_c = cx.theme().colors.border;
+        let ent = cx.entity();
+        let mut side = div()
+            .flex()
+            .flex_col()
+            .gap(px(12.))
+            .p(px(16.))
+            .child(self.section_label(cx, "Your file"))
+            .child(self.dropzone(cx, phone));
+        if let Some(info) = &self.input_file {
+            let fact_row = |label: &'static str, value: String| {
+                div()
+                    .flex()
+                    .justify_between()
+                    .gap(px(10.))
+                    .py(px(6.))
+                    .border_b_1()
+                    .border_color(border_c)
+                    .text_xs()
+                    .child(div().text_color(muted).child(label))
+                    .child(div().font_weight(gpui::FontWeight::MEDIUM).child(value))
+            };
+            side = side
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .child(fact_row("Format", info.format_name.clone()))
+                        .child(fact_row("File size", verify::human_bytes(info.bytes)))
+                        .child(fact_row(
+                            "Dimensions",
+                            format!("{} \u{00D7} {}", info.width, info.height),
+                        )),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(muted)
+                        .rounded(px(8.))
+                        .border_1()
+                        .border_color(border_c)
+                        .p(px(10.))
+                        .child("EXIF metadata is stripped from the output. Original is never modified."),
+                );
+        } else {
+            side = side.child(
+                div()
+                    .text_xs()
+                    .text_color(muted)
+                    .rounded(px(8.))
+                    .border_1()
+                    .border_color(border_c)
+                    .p(px(10.))
+                    .child("Files are processed locally and never leave this device. You upload the verified copy yourself."),
+            );
+        }
+        let ent_choose = ent.clone();
+        let mut row = div().flex().gap(px(8.)).items_center().child(
+            Button::new("choose-file")
+                .small()
+                .label(if self.input_file.is_some() {
+                    "Replace"
+                } else {
+                    "Choose file"
+                })
+                .on_click(move |_, _, cx| {
+                    ent_choose.update(cx, |this, cx| this.pick_file(cx));
+                }),
+        );
+        if self.input_file.is_some() {
+            let ent_remove = ent.clone();
+            row = row.child(
+                Button::new("remove-file")
+                    .small()
+                    .ghost()
+                    .label("Remove")
+                    .on_click(move |_, _, cx| {
+                        ent_remove.update(cx, |this, cx| this.clear_input(cx));
+                    }),
+            );
+        }
+        side.child(row).into_any_element()
+    }
+
+    fn mode_tabs(&self, cx: &mut Context<Self>) -> AnyElement {
+        let border_c = cx.theme().colors.border;
         let accent = cx.theme().colors.accent;
+        let muted = cx.theme().colors.muted_foreground;
+        let fg = cx.theme().colors.foreground;
+        let transparent = cx.theme().transparent;
+        let tab = |active: bool, label: &'static str| {
+            div()
+                .px(px(12.))
+                .py(px(8.))
+                .cursor_pointer()
+                .border_b_2()
+                .border_color(if active { accent } else { transparent })
+                .text_sm()
+                .font_weight(if active {
+                    gpui::FontWeight::SEMIBOLD
+                } else {
+                    gpui::FontWeight::NORMAL
+                })
+                .text_color(if active { fg } else { muted })
+                .child(label)
+                .on_mouse_down(
+                    gpui::MouseButton::Left,
+                    cx.listener(move |this, _ev: &gpui::MouseDownEvent, _w, cx| {
+                        let target = if label.starts_with("Paste") {
+                            Mode::Paste
+                        } else {
+                            Mode::Manual
+                        };
+                        this.mode = target;
+                        cx.notify();
+                    }),
+                )
+        };
+        div()
+            .flex()
+            .items_center()
+            .gap(px(4.))
+            .border_b_1()
+            .border_color(border_c)
+            .mb(px(16.))
+            .child(tab(self.mode == Mode::Paste, "Paste rules"))
+            .child(tab(self.mode == Mode::Manual, "Manual settings"))
+            .into_any_element()
+    }
+
+    fn paste_body(&self, cx: &mut Context<Self>) -> AnyElement {
         let border_c = cx.theme().colors.border;
         let muted = cx.theme().colors.muted_foreground;
         let ent = cx.entity();
-        let mut body = div().flex().flex_col().gap(px(8.)).w_full();
-        body = body
-            .child(
-                div()
-                    .text_sm()
-                    .font_weight(gpui::FontWeight::MEDIUM)
-                    .child("1 · Portal requirements"),
-            )
-            .child(Textarea::new(&self.req_text).h(px(110.)));
+        let mut body = div().flex().flex_col().gap(px(12.)).w_full();
+        body = body.child(Textarea::new(&self.req_text).h(px(92.)));
 
         let mut preview = div()
             .w_full()
             .rounded(px(8.))
             .border_1()
             .border_color(border_c)
-            .bg(accent)
             .p(px(12.))
             .flex()
             .flex_col()
-            .gap(px(4.));
+            .gap(px(2.));
         match (&self.parsed, &self.parse_error) {
             (Some(spec), _) => {
-                preview = preview.child(
-                    div()
-                        .text_sm()
-                        .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .child("We understood the rules as:"),
-                );
-                for row in spec_rows(spec) {
-                    preview = preview.child(div().text_sm().child(format!("\u{2022} {row}")));
-                }
-                if let (Some(info), (Some(w), Some(h))) =
-                    (&self.input_file, (spec.width, spec.height))
-                {
-                    if let (DimConstraint::Exact(tw), DimConstraint::Exact(th)) = (w, h) {
-                        preview = preview.child(
-                            div()
-                                .text_sm()
-                                .text_color(muted)
-                                .child(format!("{}x{} -> {}x{}", info.width, info.height, tw, th)),
-                        );
-                    }
-                }
-            }
-            (None, Some(e)) => {
-                let ent2 = ent.clone();
-                preview = preview
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(RED))
-                            .child(format!("\u{2717} {e}")),
-                    )
+                let transform = match (&self.input_file, spec.width, spec.height) {
+                    (
+                        Some(info),
+                        Some(DimConstraint::Exact(tw)),
+                        Some(DimConstraint::Exact(th)),
+                    ) => Some(format!(
+                        "{} \u{00D7} {} \u{2192} {} \u{00D7} {}",
+                        info.width, info.height, tw, th
+                    )),
+                    _ => None,
+                };
+                let mut head = div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(12.))
+                    .mb(px(6.))
                     .child(
                         div()
                             .flex()
                             .items_center()
                             .gap(px(8.))
-                            .child(div().text_sm().child("Not quite right?"))
+                            .child(div().text_color(rgb(GREEN)).text_sm().child("\u{2713}"))
                             .child(
-                                Button::new("try-manual")
-                                    .ghost()
-                                    .label("Try manual settings")
-                                    .on_click(move |_, window, cx| {
-                                        ent2.update(cx, |this, cx| this.prefill_manual(window, cx));
-                                    }),
+                                div()
+                                    .text_sm()
+                                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                                    .child("Understood rules"),
                             ),
                     );
+                if let Some(tline) = transform {
+                    head = head.child(div().text_xs().text_color(muted).child(tline));
+                }
+                preview = preview.child(head);
+                for (label, value) in verify::spec_rows(spec) {
+                    preview = preview.child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(8.))
+                            .py(px(5.))
+                            .border_b_1()
+                            .border_color(border_c)
+                            .text_sm()
+                            .child(div().text_color(rgb(GREEN)).child("\u{2713}"))
+                            .child(div().w(px(96.)).text_color(muted).child(label.to_string()))
+                            .child(div().font_weight(gpui::FontWeight::MEDIUM).child(value)),
+                    );
+                }
+                preview = preview.child(div().text_xs().text_color(muted).pt(px(10.)).child(
+                    "Not right? Edit the text to re-parse, or switch to Manual settings above.",
+                ));
+            }
+            (None, Some(e)) => {
+                let ent2 = ent.clone();
+                preview = preview.border_color(rgb(RED)).child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .child(div().text_color(rgb(RED)).child("\u{2717}"))
+                        .child(div().text_sm().child(e.to_string())),
+                );
+                preview = preview.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .pt(px(6.))
+                        .child(div().text_sm().text_color(muted).child("Not quite right?"))
+                        .child(
+                            Button::new("try-manual")
+                                .small()
+                                .ghost()
+                                .label("Try manual settings")
+                                .on_click(move |_, window, cx| {
+                                    ent2.update(cx, |this, cx| this.prefill_manual(window, cx));
+                                }),
+                        ),
+                );
             }
             (None, None) => {
                 preview = preview.child(
                     div()
-                        .text_sm()
-                        .text_color(muted)
-                        .child("Your parsed rules will appear here."),
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .child(div().text_color(muted).child("\u{24D8}"))
+                        .child(div().flex_1().min_w_0().text_sm().text_color(muted).child(
+                            "Nothing to parse yet \u{2014} paste the portal\u{2019}s rules above.",
+                        )),
                 );
             }
         }
         body.child(preview).into_any_element()
     }
 
-    fn manual_body(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn manual_body(&self, cx: &mut Context<Self>, narrow: bool) -> AnyElement {
         let muted = cx.theme().colors.muted_foreground;
+        let border_c = cx.theme().colors.border;
         let values = self.current_manual_values(cx);
         let build = build_manual_spec(&values);
         let blank = values.size_value.trim().is_empty()
@@ -991,63 +1103,107 @@ impl AppView {
 
         let label = |text: &'static str| {
             div()
-                .w(px(120.))
+                .w(px(124.))
                 .text_sm()
+                .text_color(muted)
                 .font_weight(gpui::FontWeight::MEDIUM)
                 .child(text)
         };
         let hint = |text: &'static str| div().text_xs().text_color(muted).child(text);
+        let row = |label_text: &'static str, controls: AnyElement| -> AnyElement {
+            if narrow {
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(4.))
+                    .mb(px(12.))
+                    .child(label(label_text))
+                    .child(controls)
+                    .into_any_element()
+            } else {
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .mb(px(11.))
+                    .child(label(label_text))
+                    .child(controls)
+                    .into_any_element()
+            }
+        };
 
-        let mut body = div().flex().flex_col().gap(px(10.)).w_full();
+        let mut body = div().flex().flex_col().w_full();
         body = body
-            .child(
-                div().text_sm().text_color(muted).child(
-                    "Set the targets yourself. This builds the exact same rules pasted text would.",
-                ),
-            )
-            .child(
-                div().flex().items_center().gap(px(8.))
-                    .child(label("Format"))
-                    .child(Select::new(&self.format_sel).w(px(190.))),
-            )
-            .child(
-                div().flex().items_center().gap(px(8.))
-                    .child(label("Max file size"))
+            .child(row(
+                "Format",
+                div()
+                    .child(Select::new(&self.format_sel).w(px(170.)))
+                    .into_any_element(),
+            ))
+            .child(row(
+                "Max file size",
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
                     .child(Input::new(&self.size_value).w(px(120.)))
-                    .child(Select::new(&self.size_unit_sel).w(px(100.)))
-                    .child(hint("at most 64 MiB")),
-            )
+                    .child(Select::new(&self.size_unit_sel).w(px(96.)))
+                    .child(hint("\u{2264} 64 MiB"))
+                    .into_any_element(),
+            ))
+            .child(row(
+                "Width",
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(Input::new(&self.width_value).w(px(120.)))
+                    .child(Select::new(&self.width_mode_sel).w(px(150.)))
+                    .child(hint("\u{2264} 30,000 px"))
+                    .into_any_element(),
+            ))
+            .child(row(
+                "Height",
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(Input::new(&self.height_value).w(px(120.)))
+                    .child(Select::new(&self.height_mode_sel).w(px(150.)))
+                    .child(hint("\u{2264} 30,000 px"))
+                    .into_any_element(),
+            ))
+            .child(row(
+                "Aspect ratio",
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(Input::new(&self.aspect_value).w(px(150.)))
+                    .child(hint("optional"))
+                    .into_any_element(),
+            ))
+            .child(row(
+                "DPI",
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(Input::new(&self.dpi_value).w(px(120.)))
+                    .child(Select::new(&self.dpi_mode_sel).w(px(150.)))
+                    .child(hint("\u{2264} 65,535"))
+                    .into_any_element(),
+            ))
             .child(
-                div().flex().items_center().gap(px(8.))
-                    .child(label("Width"))
-                    .child(Input::new(&self.width_value).w(px(110.)))
-                    .child(Select::new(&self.width_mode_sel).w(px(140.)))
-                    .child(hint("at most 30,000 px")),
-            )
-            .child(
-                div().flex().items_center().gap(px(8.))
-                    .child(label("Height"))
-                    .child(Input::new(&self.height_value).w(px(110.)))
-                    .child(Select::new(&self.height_mode_sel).w(px(140.)))
-                    .child(hint("at most 30,000 px")),
-            )
-            .child(
-                div().flex().items_center().gap(px(8.))
-                    .child(label("Aspect ratio"))
-                    .child(Input::new(&self.aspect_value).w(px(160.)))
-                    .child(hint("optional, e.g. 4:3")),
-            )
-            .child(
-                div().flex().items_center().gap(px(8.))
-                    .child(label("DPI"))
-                    .child(Input::new(&self.dpi_value).w(px(110.)))
-                    .child(Select::new(&self.dpi_mode_sel).w(px(140.)))
-                    .child(hint("at most 65,535")),
-            )
-            .child(
-                div().text_xs().text_color(muted).child(
-                    "Limits: 30,000 px per side · 60 megapixels together · 64 MiB \u{2014} over-limit values are rejected, never clamped.",
-                ),
+                div()
+                    .text_xs()
+                    .text_color(muted)
+                    .border_t_1()
+                    .border_color(border_c)
+                    .pt(px(11.))
+                    .child(
+                        "Supported maxima \u{2014} 64 MiB \u{00B7} 30,000 px per side \u{00B7} 60 megapixels together. Values above these are rejected inline, never clamped. Manual settings build the same verified spec as pasted rules.",
+                    ),
             );
 
         let errors: Vec<String> = match &build {
@@ -1064,121 +1220,113 @@ impl AppView {
                         .child(format!("\u{2717} {e}")),
                 );
             }
-            body = body.child(box_div);
+            body = body.child(div().mt(px(12.)).child(box_div));
         }
         body.into_any_element()
     }
 
-    fn editor_screen(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let ent = cx.entity();
-
-        let mut col = div().flex().flex_col().gap(px(16.)).p(px(24.)).w_full();
-        col = col.child(self.header(cx)).child(self.dropzone(cx));
-
-        let ent_choose = ent.clone();
-        let mut file_row = div().flex().gap(px(8.)).items_center();
-        file_row = file_row.child(
-            Button::new("choose-file")
-                .label(if self.input_file.is_some() {
-                    "Replace file"
-                } else {
-                    "Choose file"
-                })
-                .on_click(move |_, _, cx| {
-                    ent_choose.update(cx, |this, cx| this.pick_file(cx));
-                }),
-        );
-        if self.input_file.is_some() {
-            let ent_remove = ent.clone();
-            file_row = file_row.child(
-                Button::new("remove-file")
-                    .ghost()
-                    .label("Remove file")
-                    .on_click(move |_, _, cx| {
-                        ent_remove.update(cx, |this, cx| this.clear_input(cx));
-                    }),
-            );
-        }
-        col = col.child(file_row);
-
-        let ent_paste = ent.clone();
-        let ent_manual = ent.clone();
-        let toggle = div()
-            .flex()
-            .gap(px(8.))
-            .items_center()
-            .child(
-                Button::new("mode-paste")
-                    .label("Paste portal rules")
-                    .when(self.mode == Mode::Paste, |b| b.primary())
-                    .on_click(move |_, _, cx| {
-                        ent_paste.update(cx, |this, cx| {
-                            this.mode = Mode::Paste;
-                            cx.notify();
-                        });
-                    }),
-            )
-            .child(
-                Button::new("mode-manual")
-                    .label("Set manually")
-                    .when(self.mode == Mode::Manual, |b| b.primary())
-                    .on_click(move |_, _, cx| {
-                        ent_manual.update(cx, |this, cx| {
-                            this.mode = Mode::Manual;
-                            cx.notify();
-                        });
-                    }),
-            );
-        col = col.child(toggle);
-
-        col = match self.mode {
-            Mode::Paste => col.child(self.paste_body(cx)),
-            Mode::Manual => col.child(self.manual_body(cx)),
+    fn editor_screen(&self, cx: &mut Context<Self>, vw: f32) -> AnyElement {
+        let border_c = cx.theme().colors.border;
+        let narrow = vw <= BP_STACK;
+        let phone = vw <= BP_PHONE;
+        let sidebar = self.sidebar(cx, phone);
+        let mut main = div().flex().flex_col().p(px(16.)).w_full();
+        main = main
+            .child(self.section_label(cx, "Portal requirements"))
+            .child(div().h(px(8.)))
+            .child(self.mode_tabs(cx));
+        main = match self.mode {
+            Mode::Paste => main.child(self.paste_body(cx)),
+            Mode::Manual => main.child(self.manual_body(cx, narrow)),
         };
-
-        col.into_any_element()
+        if narrow {
+            div()
+                .flex()
+                .flex_col()
+                .w_full()
+                .child(
+                    div()
+                        .w_full()
+                        .border_b_1()
+                        .border_color(border_c)
+                        .child(sidebar),
+                )
+                .child(main)
+                .into_any_element()
+        } else {
+            div()
+                .flex()
+                .flex_row()
+                .w_full()
+                .child(
+                    div()
+                        .w(px(296.))
+                        .flex_none()
+                        .border_r_1()
+                        .border_color(border_c)
+                        .child(sidebar),
+                )
+                .child(div().flex_1().child(main))
+                .into_any_element()
+        }
     }
 
-    fn bottom_bar(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn bottom_bar(&self, cx: &mut Context<Self>, vw: f32) -> AnyElement {
         let muted = cx.theme().colors.muted_foreground;
         let border_c = cx.theme().colors.border;
         let bg = cx.theme().colors.background;
         let ent = cx.entity();
+        let phone = vw <= BP_PHONE;
         let spec_result = self.current_spec(cx);
         let shape_enabled = self.input_file.is_some() && spec_result.is_ok();
-        let hint_text = match (&self.input_file, &spec_result) {
-            (None, _) => "Add a photo above to enable shaping.".to_string(),
-            (Some(_), Ok(_)) => "Looks right? Shaping happens only on this device.".to_string(),
-            (Some(_), Err(e)) => e.clone(),
+        let facts = match &self.input_file {
+            Some(f) => format!(
+                "{} \u{00B7} {} \u{00D7} {} \u{00B7} {}",
+                f.format_name,
+                f.width,
+                f.height,
+                verify::human_bytes(f.bytes)
+            ),
+            None => "No file selected".to_string(),
         };
-        div()
+        let shape_btn = Button::new("shape")
+            .primary()
+            .small()
+            .label("Shape file \u{2192}")
+            .disabled(!shape_enabled)
+            .on_click(move |_, _, cx| {
+                ent.update(cx, |this, cx| this.start_shape(cx));
+            });
+        let mut bar = div()
             .flex()
             .items_center()
-            .justify_between()
-            .gap(px(16.))
+            .gap(px(12.))
             .w_full()
-            .px(px(24.))
-            .py(px(12.))
+            .px(px(16.))
+            .py(px(8.))
             .border_t_1()
             .border_color(border_c)
-            .bg(bg)
-            .child(
-                Button::new("shape")
-                    .primary()
-                    .label("Shape it")
-                    .disabled(!shape_enabled)
-                    .on_click(move |_, _, cx| {
-                        ent.update(cx, |this, cx| this.start_shape(cx));
-                    }),
-            )
-            .child(div().text_sm().text_color(muted).child(hint_text))
-            .into_any_element()
+            .bg(bg);
+        if !phone {
+            bar = bar.child(div().text_xs().text_color(muted).child(facts));
+            bar = bar.child(div().flex_1());
+            if let (Some(_), Err(e)) = (&self.input_file, &spec_result) {
+                bar = bar.child(div().text_xs().text_color(rgb(RED)).child(e.clone()));
+            }
+            bar = bar.child(div().text_xs().text_color(rgb(GREEN)).child("Local only"));
+            bar = bar.child(shape_btn);
+        } else {
+            bar = bar
+                .child(div().text_xs().text_color(rgb(GREEN)).child("Local only"))
+                .child(div().flex_1().child(shape_btn.w_full()));
+        }
+        bar.into_any_element()
     }
 
-    fn processing_screen(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn processing_screen(&self, cx: &mut Context<Self>) -> AnyElement {
         let muted = cx.theme().colors.muted_foreground;
         let accent = cx.theme().colors.accent;
-        let primary = cx.theme().colors.button_primary;
+        let border_c = cx.theme().colors.border;
         let rules = self.rules_summary(cx);
         div()
             .size_full()
@@ -1186,68 +1334,74 @@ impl AppView {
             .flex_col()
             .items_center()
             .justify_center()
-            .gap(px(16.))
+            .gap(px(14.))
             .p(px(24.))
             .child(
                 div()
-                    .text_xl()
+                    .text_base()
                     .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .child("Shaping your file\u{2026}"),
+                    .child("Shaping file\u{2026}"),
             )
-            .child(div().text_sm().text_color(muted).child(rules))
+            .child(div().text_xs().text_color(muted).child(rules))
             .child(
                 div()
-                    .w(px(380.))
-                    .h(px(10.))
-                    .rounded(px(5.))
-                    .bg(accent)
-                    .child(div().w(px(150.)).h_full().rounded(px(5.)).bg(primary)),
+                    .w(px(260.))
+                    .h(px(4.))
+                    .rounded(px(2.))
+                    .border_1()
+                    .border_color(border_c)
+                    .child(div().w(px(90.)).h_full().rounded(px(2.)).bg(accent)),
             )
             .child(
-                div().text_sm().text_color(muted).child(
+                div()
+                    .flex()
+                    .gap(px(14.))
+                    .text_xs()
+                    .child(div().text_color(rgb(GREEN)).child("Read file \u{2713}"))
+                    .child(
+                        div()
+                            .text_color(rgb(GREEN))
+                            .child("Understand rules \u{2713}"),
+                    )
+                    .child(
+                        div()
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child("Resize & compress"),
+                    )
+                    .child(div().text_color(muted).child("Verify")),
+            )
+            .child(
+                div().text_xs().text_color(muted).child(
                     "All on this device \u{2014} nothing is uploaded. Usually a few seconds.",
                 ),
             )
             .child(
                 Button::new("shaping")
                     .primary()
+                    .small()
                     .label("Shaping\u{2026}")
                     .disabled(true),
             )
             .into_any_element()
     }
 
-    fn success_screen(&self, info: &SuccessInfo, cx: &mut Context<Self>) -> AnyElement {
+    fn success_screen(&self, info: &SuccessInfo, cx: &mut Context<Self>, vw: f32) -> AnyElement {
         let muted = cx.theme().colors.muted_foreground;
         let border_c = cx.theme().colors.border;
         let ent = cx.entity();
         let ent_folder = ent.clone();
         let ent_again = ent.clone();
         let req_entity = self.req_text.clone();
-
-        let before_cap = format!(
-            "Before, original \u{00B7} {} \u{00B7} {} \u{00B7} {}x{}",
-            info.before.format_name,
-            verify::human_bytes(info.before.bytes),
-            info.before.width,
-            info.before.height
-        );
-        let after_cap = format!(
-            "After, verified \u{00B7} {} \u{00B7} {}x{}",
-            verify::human_bytes(info.output_bytes),
-            info.output_dims.0,
-            info.output_dims.1
-        );
+        let narrow = vw <= 620.0;
 
         let mut checks = div()
             .flex()
             .flex_col()
-            .gap(px(4.))
             .w_full()
             .rounded(px(8.))
             .border_1()
             .border_color(border_c)
-            .p(px(12.));
+            .px(px(14.));
         for check in &info.report.checks {
             let (mark, color) = if check.passed {
                 ("\u{2713}", rgb(GREEN))
@@ -1257,73 +1411,113 @@ impl AppView {
             checks = checks.child(
                 div()
                     .flex()
+                    .items_center()
                     .gap(px(8.))
+                    .py(px(9.))
+                    .border_b_1()
+                    .border_color(border_c)
                     .text_sm()
                     .child(div().text_color(color).child(mark.to_string()))
-                    .child(div().child(format!(
-                        "{}: {} (required: {})",
-                        check.field, check.actual, check.required
+                    .child(
+                        div()
+                            .w(px(104.))
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child(check.field.to_string()),
+                    )
+                    .child(div().text_color(muted).child(format!(
+                        "{} \u{2014} required {}",
+                        check.actual, check.required
                     ))),
             );
         }
 
+        let card = |path: PathBuf, name: &'static str, cap: String| {
+            div()
+                .flex()
+                .flex_col()
+                .rounded(px(8.))
+                .border_1()
+                .border_color(border_c)
+                .overflow_hidden()
+                .child(
+                    img(path)
+                        .w(px(260.))
+                        .h(px(132.))
+                        .object_fit(gpui::ObjectFit::Contain),
+                )
+                .child(
+                    div()
+                        .p(px(10.))
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                .child(name),
+                        )
+                        .child(div().text_xs().text_color(muted).child(cap)),
+                )
+                .into_any_element()
+        };
+        let before_cap = format!(
+            "{} \u{00B7} {} \u{00B7} {} \u{00D7} {}",
+            info.before.format_name,
+            verify::human_bytes(info.before.bytes),
+            info.before.width,
+            info.before.height
+        );
+        let after_cap = format!(
+            "{} \u{00B7} {} \u{00D7} {}",
+            verify::human_bytes(info.output_bytes),
+            info.output_dims.0,
+            info.output_dims.1
+        );
+        let compare = if narrow {
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(12.))
+                .w_full()
+                .child(card(info.before.path.clone(), "Original", before_cap))
+                .child(card(info.output_path.clone(), "Shaped copy", after_cap))
+        } else {
+            div()
+                .flex()
+                .gap(px(14.))
+                .child(card(info.before.path.clone(), "Original", before_cap))
+                .child(card(info.output_path.clone(), "Shaped copy", after_cap))
+        };
+
         div()
             .flex()
             .flex_col()
-            .gap(px(16.))
+            .items_center()
+            .gap(px(14.))
             .p(px(24.))
             .w_full()
-            .child(self.header(cx))
             .child(
                 div()
-                    .text_2xl()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .text_base()
                     .font_weight(gpui::FontWeight::SEMIBOLD)
                     .text_color(rgb(GREEN))
                     .child("\u{2713} Ready to upload"),
             )
+            .child(div().text_sm().text_color(muted).child(
+                "Every rule verified against the output bytes. The original file was not modified.",
+            ))
+            .child(compare)
+            .child(div().w_full().child(checks))
             .child(
                 div()
-                    .text_sm()
+                    .w_full()
+                    .text_xs()
                     .text_color(muted)
-                    .child("Verified against every rule. Original file untouched."),
-            )
-            .child(
-                div()
-                    .flex()
-                    .gap(px(24.))
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .items_center()
-                            .gap(px(6.))
-                            .child(
-                                img(info.before.path.clone())
-                                    .w(px(260.))
-                                    .h(px(180.))
-                                    .object_fit(gpui::ObjectFit::Contain),
-                            )
-                            .child(div().text_sm().text_color(muted).child(before_cap)),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .items_center()
-                            .gap(px(6.))
-                            .child(
-                                img(info.output_path.clone())
-                                    .w(px(260.))
-                                    .h(px(180.))
-                                    .object_fit(gpui::ObjectFit::Contain),
-                            )
-                            .child(div().text_sm().text_color(muted).child(after_cap)),
-                    ),
-            )
-            .child(checks)
-            .child(
-                div()
-                    .text_sm()
+                    .border_1()
+                    .border_color(border_c)
+                    .rounded(px(6.))
+                    .p(px(8.))
                     .child(format!("Saved to: {}", info.output_path.display())),
             )
             .child(
@@ -1333,6 +1527,7 @@ impl AppView {
                     .child(
                         Button::new("open-folder")
                             .primary()
+                            .small()
                             .label("Open folder")
                             .on_click(move |_, _, cx| {
                                 ent_folder.update(cx, |this, cx| {
@@ -1345,6 +1540,7 @@ impl AppView {
                     .child(
                         Button::new("shape-another")
                             .ghost()
+                            .small()
                             .label("Shape another")
                             .on_click(move |_, window, cx| {
                                 ent_again.update(cx, |this, cx| {
@@ -1370,7 +1566,8 @@ impl AppView {
         let mut actions = div().flex().gap(px(8.)).items_center().child(
             Button::new("back-to-rules")
                 .primary()
-                .label("\u{2190} Back to rules")
+                .small()
+                .label("Back to rules")
                 .on_click(move |_, _, cx| {
                     ent_back.update(cx, |this, cx| this.back_to_editing(cx));
                 }),
@@ -1378,7 +1575,7 @@ impl AppView {
         if self.mode == Mode::Paste {
             actions = actions.child(
                 Button::new("failed-manual")
-                    .ghost()
+                    .small()
                     .label("Try manual settings")
                     .on_click(move |_, window, cx| {
                         ent_manual.update(cx, |this, cx| {
@@ -1392,6 +1589,7 @@ impl AppView {
         actions = actions.child(
             Button::new("choose-another")
                 .ghost()
+                .small()
                 .label("Choose another file")
                 .on_click(move |_, _, cx| {
                     ent_pick.update(cx, |this, cx| {
@@ -1401,13 +1599,26 @@ impl AppView {
                 }),
         );
 
+        let summary_row = |label: &'static str, value: String| {
+            div()
+                .flex()
+                .justify_between()
+                .gap(px(12.))
+                .py(px(7.))
+                .border_b_1()
+                .border_color(border_c)
+                .text_sm()
+                .child(div().text_color(muted).child(label))
+                .child(div().font_weight(gpui::FontWeight::MEDIUM).child(value))
+        };
+
         div()
             .flex()
             .flex_col()
-            .gap(px(16.))
+            .items_center()
+            .gap(px(14.))
             .p(px(24.))
             .w_full()
-            .child(self.header(cx))
             .child(
                 div()
                     .w_full()
@@ -1420,10 +1631,13 @@ impl AppView {
                     .gap(px(6.))
                     .child(
                         div()
-                            .text_xl()
+                            .flex()
+                            .items_center()
+                            .gap(px(8.))
+                            .text_base()
                             .font_weight(gpui::FontWeight::SEMIBOLD)
                             .text_color(rgb(RED))
-                            .child("\u{2717} We couldn\u{2019}t shape this file"),
+                            .child("\u{2717} Couldn\u{2019}t shape this file"),
                     )
                     .child(
                         div()
@@ -1431,28 +1645,23 @@ impl AppView {
                             .child(format!("{}: {}", info.error.kind_name(), info.error)),
                     )
                     .child(
-                        div().text_sm().text_color(muted).child(
+                        div().text_xs().text_color(muted).child(
                             "Nothing was changed or uploaded. No output file was written. Your file and rules are still here \u{2014} fix the problem and shape again.",
                         ),
                     ),
             )
             .child(
                 div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(4.))
                     .w_full()
                     .rounded(px(8.))
                     .border_1()
                     .border_color(border_c)
-                    .p(px(12.))
-                    .child(div().text_sm().child(format!("File: {}", info.file_summary)))
-                    .child(div().text_sm().child(format!("Rules: {}", info.rules_summary)))
-                    .child(
-                        div()
-                            .text_sm()
-                            .child(format!("Problem: {}", info.error.kind_name())),
-                    ),
+                    .px(px(14.))
+                    .flex()
+                    .flex_col()
+                    .child(summary_row("File", info.file_summary.clone()))
+                    .child(summary_row("Rules", info.rules_summary.clone()))
+                    .child(summary_row("Problem", info.error.kind_name().to_string())),
             )
             .child(actions)
             .into_any_element()
@@ -1460,9 +1669,10 @@ impl AppView {
 }
 
 impl Render for AppView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let bg = cx.theme().colors.background;
         let fg = cx.theme().colors.foreground;
+        let vw: f32 = window.viewport_size().width.into();
         if matches!(self.phase, Phase::Editing) {
             return div()
                 .size_full()
@@ -1475,17 +1685,17 @@ impl Render for AppView {
                         .id("screen-scroll")
                         .overflow_y_scroll()
                         .flex_1()
-                        .child(self.editor_screen(cx)),
+                        .child(self.editor_screen(cx, vw)),
                 )
-                .child(self.bottom_bar(cx))
+                .child(self.bottom_bar(cx, vw))
                 .into_any_element();
         }
         let content: AnyElement = match &self.phase {
-            Phase::Editing => self.editor_screen(cx),
+            Phase::Editing => self.editor_screen(cx, vw),
             Phase::Processing => self.processing_screen(cx),
             Phase::Success(info) => {
                 let info = (**info).clone();
-                self.success_screen(&info, cx)
+                self.success_screen(&info, cx, vw)
             }
             Phase::Failed(info) => {
                 let info = (**info).clone();
