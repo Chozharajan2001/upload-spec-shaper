@@ -195,6 +195,128 @@ fn default_naming_suffixes_never_overwrites() {
 }
 
 #[test]
+fn success_stdout_includes_understood_preview() {
+    let dir = temp_dir("preview");
+    let input = write_input(&dir);
+    let out = run_args(args(&[
+        input.to_str().unwrap(),
+        "--to",
+        "JPEG under 100KB 200x230px",
+    ]));
+    assert_eq!(out.code, 0, "stderr: {}", out.stderr);
+    assert!(
+        out.stdout.contains("Understood rules"),
+        "stdout: {}",
+        out.stdout
+    );
+    assert!(out.stdout.contains("Format"), "stdout: {}", out.stdout);
+    assert!(
+        out.stdout.contains("102,400") || out.stdout.contains("102400"),
+        "stdout: {}",
+        out.stdout
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn dry_run_to_writes_nothing() {
+    let dir = temp_dir("dry-to");
+    let input = write_input(&dir);
+    let out = run_args(args(&[
+        input.to_str().unwrap(),
+        "--to",
+        "JPEG under 100KB 200x230px",
+        "--dry-run",
+    ]));
+    assert_eq!(out.code, 0, "stderr: {}", out.stderr);
+    assert!(
+        out.stdout.contains("Understood rules"),
+        "stdout: {}",
+        out.stdout
+    );
+    assert!(out.stdout.contains("Dry run"), "stdout: {}", out.stdout);
+    assert!(!dir.join("vacation_compliant.jpg").exists());
+    let mut names: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    assert_eq!(names, vec!["vacation.png".to_string()]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn dry_run_spec_file_writes_nothing() {
+    let dir = temp_dir("dry-spec");
+    let input = write_input(&dir);
+    let spec_path = dir.join("spec.json");
+    std::fs::write(
+        &spec_path,
+        r#"{"schema_version":1,"format":"png","max_bytes":1000000}"#,
+    )
+    .unwrap();
+    let out = run_args(args(&[
+        input.to_str().unwrap(),
+        "--spec",
+        spec_path.to_str().unwrap(),
+        "--dry-run",
+    ]));
+    assert_eq!(out.code, 0, "stderr: {}", out.stderr);
+    assert!(
+        out.stdout.contains("Understood rules"),
+        "stdout: {}",
+        out.stdout
+    );
+    assert!(!dir.join("vacation_compliant.png").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn dry_run_with_output_is_usage_error() {
+    let dir = temp_dir("dry-output");
+    let input = write_input(&dir);
+    let out = run_args(args(&[
+        input.to_str().unwrap(),
+        "--to",
+        "JPEG",
+        "--output",
+        dir.join("x.jpg").to_str().unwrap(),
+        "--dry-run",
+    ]));
+    assert_eq!(out.code, 1, "stderr: {}", out.stderr);
+    let dup = run_args(args(&[
+        input.to_str().unwrap(),
+        "--to",
+        "JPEG",
+        "--dry-run",
+        "--dry-run",
+    ]));
+    assert_eq!(dup.code, 1, "stderr: {}", dup.stderr);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn dry_run_error_exits_unchanged() {
+    let dir = temp_dir("dry-errors");
+    let input = write_input(&dir);
+    let bad = run_args(args(&[
+        input.to_str().unwrap(),
+        "--to",
+        "blurple 42",
+        "--dry-run",
+    ]));
+    assert_eq!(bad.code, 3, "stderr: {}", bad.stderr);
+    let missing = run_args(args(&[
+        dir.join("nope.png").to_str().unwrap(),
+        "--to",
+        "JPEG",
+        "--dry-run",
+    ]));
+    assert_eq!(missing.code, 2, "stderr: {}", missing.stderr);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn help_exit_0() {
     let out = run_args(args(&["--help"]));
     assert_eq!(out.code, 0);
