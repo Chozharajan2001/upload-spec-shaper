@@ -2,8 +2,14 @@
 
 > Make any file meet any upload portal's requirements — format, size, dimensions, DPI — automatically, locally, and verifiably.
 
-**Status:** Stage 1 (Plan) ✅ · Stage 2 (Design) ✅ · Stage 2.5 visual spec in review — implementation (Stage 3) next. **No working binary yet.**
+**Status:** CLI v0.1.0 shipped (Stages 1–3 core complete) · Desktop (M5) next. See the demo below.
 **Language:** Rust (single-language codebase, D7 locked) · CLI first, GPUI desktop in Phase 2
+
+## Demo
+
+![Upload Spec Shaper demo](docs/demo.gif)
+
+_Recorded from the release binary: one command → compliant file → ✓ proof table (6 seconds)._
 
 ## The problem
 
@@ -24,7 +30,7 @@ file + requirements ─▶ parse (or set manually) ─▶ Spec ─▶ transform 
 3. **Transform locally** — convert, resize/crop, and binary-search recompression until the byte target is hit exactly.
 4. **Verify, then write** — output bytes are re-inspected against every constraint; only a fully green proof table produces a file. Your original is never touched.
 
-Planned CLI:
+CLI (v0.1.0):
 
 ```text
 specshape photo.jpg --to "JPEG under 100KB 200x230px"
@@ -45,6 +51,18 @@ Desktop (Phase 2, GPUI): drop file → paste rules or set manually → check the
 
 **Deferred roadmap (post-MVP, one gate at a time):** PDF output → HEIC input → SVG input → PDF input compression. Until promoted, those fail loud as unsupported — see intent §6.
 
+## Build & run (v0.1.0)
+
+```text
+cargo build --release            # artifact: build/cargo/release/specshape(.exe)
+copy build\cargo\release\specshape.exe build\specshape.exe   # optional stable path + checksum
+build\specshape.exe photo.png --to "JPEG under 100KB 200x230px"
+build\specshape.exe photo.png --spec spec.json
+cargo test                       # full suite (67 tests at v0.1.0)
+```
+
+Requires the pinned Rust toolchain (`rust-toolchain.toml`: stable GNU host, 1.100.1 here). The Windows SDK is **not** needed for the CLI — only for the Phase-2 GPUI desktop (M5).
+
 ## Project status & docs
 
 | Stage | Deliverable | State |
@@ -52,13 +70,13 @@ Desktop (Phase 2, GPUI): drop file → paste rules or set manually → check the
 | 1 · Plan | [plan/intent.md](plan/intent.md) + P1–P6 in [plan/](plan/) | ✅ Complete |
 | 2 · Design | [spec.md](spec.md) | ✅ Complete |
 | 2.5 · Visual spec | [screen-outline-spec.html](screen-outline-spec.html) (print-ready wireframes) | 📝 In review |
-| 3 · Build | `agent.md` + Rust implementation | ⏳ Next |
+| 3 · Build | `agent.md` + Rust implementation | ✅ CLI core shipped (v0.1.0) |
 | 4 · Test | evals + hooks | ⏳ Later |
-| 5 · Deploy & support | release/support process | ⏳ Later |
+| 5 · Deploy & support | release/support process | 🔄 In progress (v0.1.0) |
 
 Start with [plan/intent.md](plan/intent.md) for why/how-gates-work, [spec.md](spec.md) for exactly what gets built, and [AGENTS.md](AGENTS.md) for working instructions.
 
-## Prerequisites (planned)
+## Prerequisites
 
 - Rust toolchain (`rustc/cargo 1.100.1` used in the Stage-2 probe) for the CLI/core
 - Windows SDK **only** for the Phase-2 GPUI desktop build (probe-documented prerequisite, spec §2.1)
