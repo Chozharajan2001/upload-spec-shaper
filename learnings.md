@@ -3,7 +3,7 @@
 > **How to use:** I keep developing fast in chat; you read this later to actually learn.
 > Updated **every conversation/build step** (rule: AGENTS.md §5.6). Skim the headings
 > first, then read the lesson for the milestone you're curious about.
-> Last updated: 2027-01-02 · Current milestone: M4 built (PR pending) · Next: M5 desktop after PR merge + v0.1.0 tag
+> Last updated: 2027-01-02 · Current milestone: M5 entry gate built (SDK cleared, GPUI hello compiles) · Next: full screens on feat/m5-desktop
 
 **Working agreement (2027-01-02):** We build fast in chat. Every build/conversation also maintains
 (1) this journal — the matching lesson appended on the same branch/PR; and (2) Git properly —
@@ -18,7 +18,7 @@ The owner reads lessons later at their own pace; chat itself stays quick and foc
 | M2 | How resizing, cropping and compression-to-exact-size actually work | ✅ 2027-01-02 |
 | M3 | Verification, proof tables, exit codes, writing files safely | ✅ 2027-01-02 |
 | M4 | Shipping: release builds, demo GIF, checksums | ✅ 2027-01-02 |
-| M5 | Desktop window (GPUI): events, state, manual mode UI | ⏳ |
+| M5 | Desktop window (GPUI): events, state, manual mode UI | 🔄 In progress — entry gate done 2027-01-02 |
 | M6 | PDF/HEIC promotions (deferred formats) | ⏳ |
 
 ---
@@ -218,6 +218,43 @@ build\specshape.exe photo.png --to "JPEG under 100KB 200x230px"
 ### Check your understanding
 Why smoke-test the copied `build/specshape.exe` instead of just trusting
 `cargo run`? What breaks if the demo GIF were recorded from a dev build instead?
+
+
+## Lesson M5 (entry) — Windows SDK gate + first GPUI window (2027-01-02)
+
+### The concept in one breath
+M1-M4 need no GPU or window system, so they built anywhere. A desktop app using
+GPUI must compile *shader code* (tiny GPU programs) at build time via Microsoft's
+`fxc.exe` — part of the Windows SDK. Without the SDK, GPUI failed before compiling
+(`Failed to find the Windows SDK`); with it (winget `Microsoft.WindowsSDK.10.0.26100`),
+the same hello window compiles. Prerequisite first, UI second — the gate pattern again.
+
+### Five ideas worth remembering
+1. **Build prerequisites are part of the milestone**, not setup trivia: SDK install is
+   scheduled, verified (`fxc.exe` + `kernel32.Lib` present), and only then is GPUI trusted.
+2. **Pin fast-moving deps.** GPUI is pre-1.0 and resolved 644 packages — `Cargo.lock`
+   is the difference between "compiles today" and "compiles next year".
+3. **Hello window first.** One proven window (title, centered bounds, one text element)
+   de-risks framework + SDK + linker in minutes, before any real screens exist.
+4. **Same core, new shell.** The desktop bin will call pipeline/verify/output unchanged —
+   UI work adds *presentation*, never duplicate business logic.
+5. **Fallbacks are decided before they're needed.** If GPUI had failed post-SDK, the
+   pre-agreed move was egui/iced by spec amendment — no panic-pivot mid-build.
+
+### Files (M5 entry)
+- `src/bin/desktop.rs` — `specshape-desktop` hello window (900x620, centered)
+- `Cargo.toml`/`Cargo.lock` — `gpui`/`gpui_platform` **0.3.0** pinned
+- Machine prerequisite: Windows SDK 10.0.26100 (not in repo; documented in spec §2.1)
+
+### Try it
+```text
+cargo check --bin specshape-desktop   # first GPUI build: minutes; incremental after
+cargo run --bin specshape-desktop     # opens the hello window (full screens next)
+```
+
+### Check your understanding
+Why did the CLI (M1-M4) build fine on this machine while GPUI didn't?
+(Professor hint: which step needs a Microsoft tool the CLI never invokes?)
 
 *Append new lessons below as milestones complete. Keep each lesson skimmable:
 concept → why → files → commands → one check question (AGENTS.md §5.6).*
