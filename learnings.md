@@ -3,7 +3,7 @@
 > **How to use:** I keep developing fast in chat; you read this later to actually learn.
 > Updated **every conversation/build step** (rule: AGENTS.md §5.6). Skim the headings
 > first, then read the lesson for the milestone you're curious about.
-> Last updated: 2027-01-02 · Current milestone: M3 built (PR pending) · Next: M4 ship CLI v0.1
+> Last updated: 2027-01-02 · Current milestone: M4 built (PR pending) · Next: M5 desktop after PR merge + v0.1.0 tag
 
 **Working agreement (2027-01-02):** We build fast in chat. Every build/conversation also maintains
 (1) this journal — the matching lesson appended on the same branch/PR; and (2) Git properly —
@@ -17,7 +17,7 @@ The owner reads lessons later at their own pace; chat itself stays quick and foc
 | 0 | Whole project from zero: problem, flow, words, tech-and-why, planning stages | ✅ 2027-01-02 |
 | M2 | How resizing, cropping and compression-to-exact-size actually work | ✅ 2027-01-02 |
 | M3 | Verification, proof tables, exit codes, writing files safely | ✅ 2027-01-02 |
-| M4 | Shipping: release builds, demo GIF, checksums | ⏳ |
+| M4 | Shipping: release builds, demo GIF, checksums | ✅ 2027-01-02 |
 | M5 | Desktop window (GPUI): events, state, manual mode UI | ⏳ |
 | M6 | PDF/HEIC promotions (deferred formats) | ⏳ |
 
@@ -181,6 +181,43 @@ cargo test                                                 # full suite: 67 test
 The pipeline returns a candidate that is 102,401 bytes but the Spec says ≤102,400.
 Which exit code should the CLI return, and does any output file get written? Why is
 "try compressing again" *not* the verifier's job?
+
+
+## Lesson M4 — Shipping v0.1: release builds, smoke tests, demo, tags (2027-01-02)
+
+### The concept in one breath
+M3 proved the code works under `cargo run` (a *dev* build). Shipping means proving the
+**actual released binary** works: clean-build with optimizations (`--release`), copy the
+artifact to a stable path, checksum it, smoke-test *that file itself*, record a short
+demo from its real output, then tag the merged commit and publish a GitHub Release.
+
+### Five ideas worth remembering
+1. **Dev ≠ release.** Debug builds are slow and forgiving; release builds optimize and
+   would expose different timing/memory behavior. Always smoke-test the shipped artifact.
+2. **Clean build = reproducibility.** Wiping `build/cargo` and rebuilding from scratch
+   proves no stale-cache illusions (we hit exactly that trap in M1).
+3. **Smoke test = tiny real-world rehearsal.** Five runs: `--to` ok · `--spec` ok ·
+   `--help` · missing file (exit 2) · unparsable rules (exit 3). Harness bugs (shell
+   quoting, BOM'd JSON) appeared here, not in the app — test the tester too.
+4. **Demo from real stdout.** The GIF frames render the smoke run's actual output text,
+   so the marketing asset can never drift from reality. ≤10s budget, ~6s used.
+5. **Tag after merge, on `main`.** Tags name immutable shipped states; branch commits
+   are working drafts. Checksums let users verify their download is the bytes we built.
+
+### Files (M4)
+- `PROJECT/build/specshape.exe` + `SHA256SUMS.txt` (git-ignored artifacts; uploaded to the Release)
+- `docs/demo.gif` (in-repo, embedded in README) · `CHANGELOG.md` (v0.1.0 entry) · README truth-up
+
+### Try it
+```text
+cargo build --release
+build\specshape.exe --help
+build\specshape.exe photo.png --to "JPEG under 100KB 200x230px"
+```
+
+### Check your understanding
+Why smoke-test the copied `build/specshape.exe` instead of just trusting
+`cargo run`? What breaks if the demo GIF were recorded from a dev build instead?
 
 *Append new lessons below as milestones complete. Keep each lesson skimmable:
 concept → why → files → commands → one check question (AGENTS.md §5.6).*
